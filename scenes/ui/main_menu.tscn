@@ -1,6 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_board.tscn" id="2_board"]
+[ext_resource type="Theme" path="res://resources/ui/main_menu_theme.tres" id="3_theme"]
+
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.047, 0.075, 0.063, 0.9, 0.043, 0.075, 0.063, 0.45, 0.063, 0.098, 0.086, 0.22)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
+gradient = SubResource("Gradient_shade")
+width = 512
+height = 8
+fill_from = Vector2(0, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -9,4 +22,239 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("3_theme")
 script = ExtResource("1_menu")
+
+[node name="MenuBoard" parent="." instance=ExtResource("2_board")]
+
+[node name="Tint" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.043, 0.075, 0.063, 0.2)
+
+[node name="Shade" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_shade")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 32
+
+[node name="Layout" type="VBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="TopSpacer" type="Control" parent="SafeMargin/Layout"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Hero" type="HBoxContainer" parent="SafeMargin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 56
+
+[node name="HeroColumn" type="VBoxContainer" parent="SafeMargin/Layout/Hero"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="SafeMargin/Layout/Hero/HeroColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "HAND DEFENSE"
+
+[node name="Buttons" type="HBoxContainer" parent="SafeMargin/Layout/Hero/HeroColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PlayButton" type="Button" parent="SafeMargin/Layout/Hero/HeroColumn/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 60)
+layout_mode = 2
+focus_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "JOGAR"
+
+[node name="QuitButton" type="Button" parent="SafeMargin/Layout/Hero/HeroColumn/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 60)
+layout_mode = 2
+focus_mode = 2
+theme_type_variation = &"SecondaryButton"
+text = "SAIR"
+
+[node name="ShortcutsCard" type="PanelContainer" parent="SafeMargin/Layout/Hero"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CardPanel"
+
+[node name="ShortcutsLayout" type="VBoxContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SectionTitle" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout"]
+layout_mode = 2
+theme_type_variation = &"CardTitleLabel"
+text = "ATALHOS"
+
+[node name="Controls" type="GridContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="KeyMouse" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+custom_minimum_size = Vector2(82, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"KeycapPanel"
+
+[node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeyMouse"]
+layout_mode = 2
+theme_type_variation = &"KeycapLabel"
+text = "MOUSE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionMouse" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ControlActionLabel"
+text = "Move a mão"
+vertical_alignment = 1
+
+[node name="KeyClick" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+custom_minimum_size = Vector2(82, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"KeycapPanel"
+
+[node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeyClick"]
+layout_mode = 2
+theme_type_variation = &"KeycapLabel"
+text = "CLIQUE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionClick" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ControlActionLabel"
+text = "Pega e coloca a torre"
+vertical_alignment = 1
+
+[node name="KeySelect" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+custom_minimum_size = Vector2(82, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"KeycapPanel"
+
+[node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeySelect"]
+layout_mode = 2
+theme_type_variation = &"KeycapLabel"
+text = "1–4"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionSelect" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ControlActionLabel"
+text = "Escolhe a torre"
+vertical_alignment = 1
+
+[node name="KeyFlick" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+custom_minimum_size = Vector2(82, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"KeycapPanel"
+
+[node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeyFlick"]
+layout_mode = 2
+theme_type_variation = &"KeycapLabel"
+text = "P"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionFlick" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ControlActionLabel"
+text = "Peteleco (segure e solte)"
+vertical_alignment = 1
+
+[node name="KeyRotate" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+custom_minimum_size = Vector2(82, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"KeycapPanel"
+
+[node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeyRotate"]
+layout_mode = 2
+theme_type_variation = &"KeycapLabel"
+text = "Q / E"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionRotate" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ControlActionLabel"
+text = "Giram o tabuleiro"
+vertical_alignment = 1
+
+[node name="KeyWave" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+custom_minimum_size = Vector2(82, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"KeycapPanel"
+
+[node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeyWave"]
+layout_mode = 2
+theme_type_variation = &"KeycapLabel"
+text = "ESPAÇO"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionWave" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ControlActionLabel"
+text = "Inicia a onda"
+vertical_alignment = 1
+
+[node name="BottomSpacer" type="Control" parent="SafeMargin/Layout"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2

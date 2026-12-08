@@ -12,6 +12,9 @@ signal grab_started(body: Grabbable)
 signal grab_released(body: Grabbable, velocity: Vector3)
 signal movement_mode_changed(mode: MovementMode)
 
+const FLICK_IN_ANIM := &"FLICK_in"
+const FLICK_OUT_ANIM := &"FLICK_out"
+
 enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 
 @export_group("Board")
@@ -93,8 +96,12 @@ enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 @export var fixed_base_screen := Vector2(0.5, 1.18)
 
 @export_group("Catch")
-## Tempo (em segundos) para a mão fechar completamente.
-@export_range(0.1, 1.0, 0.01) var catch_duration := 0.34
+## Tempo real para percorrer o clipe CATCH inteiro. 1.0 = ritmo natural do
+## clipe de 1 s do hand.glb; valores menores aceleram o fechamento.
+@export_range(0.1, 2.0, 0.01) var catch_duration := 1.0
+## Posição/tempo do clipe CATCH em que a mão já está visualmente fechada. O
+## objeto é efetivamente pego aqui, não no press. 0.5 = fechamento dos dedos.
+@export_range(0.0, 1.5, 0.01) var catch_grab_time := 0.5
 @export var rewind_speed := 2.0
 
 @export_group("Grab")
@@ -104,6 +111,14 @@ enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 @export var throw_scale := 1.1
 @export var max_throw_speed := 18.0
 @export var min_throw_speed := 1.5
+
+@export_group("Flick")
+## Trecho da animação FLICK_in usado para mapear a barra de carga. A pose
+## carregada do clipe é alcançada no fim desse tempo; o resto do clipe é hold.
+@export_range(0.1, 1.2, 0.01) var flick_windup_time := 0.45
+## Multiplicador de velocidade do FLICK_out. 1.0 = clipe autoral; 1.15 deixa o
+## estalo e a volta mais secos, com mais sensação de impacto.
+@export_range(0.5, 2.0, 0.01) var flick_out_speed := 1.15
 
 ## Consultada em _on_release. Se retornar false, a mão continua segurando.
 var release_guard := Callable()
@@ -133,9 +148,12 @@ var _hand_plane_point := Vector3.ZERO
 var _mouse_pos := Vector2.ZERO
 var _retracted := false
 var _catching := false
-var _catch_length := 0.75
+var _catch_length := 1.0
 var _catch_tween: Tween
+var _pending_grab: Grabbable
 var _rewind_tween: Tween
+var _flick_tween: Tween
+var _flick_active := false
 var _held: Grabbable
 var _hold_velocity := Vector3.ZERO
 var _prev_hold_pos := Vector3.ZERO
@@ -170,6 +188,15 @@ func _ready() -> void:
 			idle_anim.loop_mode = Animation.LOOP_NONE
 
 		_apply_idle()
+
+	if _anim != null:
+		if (
+			_anim.get_animation(FLICK_IN_ANIM) == null
+			or _anim.get_animation(FLICK_OUT_ANIM) == null
+		):
+			push_warning("HandController: FLICK_in/FLICK_out ausentes no hand.glb.")
+		else:
+			_anim.animation_finished.connect(_on_flick_animation_finished)
 
 	_setup_grab_radius()
 
@@ -228,12 +255,40 @@ func apply_pose() -> void:
 func _process(delta: float) -> void:
 	_process_follow(delta)
 	_update_hold_point_basis()
+	_process_pending_grab()
 
 	# Atualiza o objeto segurado no mesmo frame em que a mão se moveu.
 	if is_instance_valid(_held):
 		_held.sync_to_hold_point()
 	elif _held != null:
 		_held = null
+
+
+## O CATCH começa no press, mas a peça só entra na mão quando os dedos já
+## fecharam. O commit é feito por posição da animação, não por tempo fixo, para
+## continuar correto se catch_duration mudar.
+func _process_pending_grab() -> void:
+	if _pending_grab == null or not _catching or _anim == null:
+		return
+	if _anim.current_animation != "CATCH":
+		return
+	if _anim.current_animation_position < catch_grab_time:
+		return
+	_commit_pending_grab()
+
+
+func _commit_pending_grab() -> void:
+	var body := _pending_grab
+	_pending_grab = null
+	if body == null or not is_instance_valid(body) or not _catching:
+		return
+	_grab(body)
+
+
+func _queue_grab(body: Grabbable) -> void:
+	if body == null or body.grab_locked or body.is_held:
+		return
+	_pending_grab = body
 
 
 func _process_follow(delta: float) -> void:
@@ -421,6 +476,105 @@ func retract_after_place() -> void:
 	_retracted = true
 
 
+## PETELECO: segurar P toca o FLICK_in (wind-up) e soltar toca o FLICK_out
+## (estalo). As duas animações vêm do hand.glb; o AnimationPlayer importado é a
+## única fonte dos ossos, e o mesmo player continua cuidando de IDLE/CATCH.
+func set_flick_charge(ratio: float) -> void:
+	if _anim == null or _catching:
+		return
+	var anim := _anim.get_animation(FLICK_IN_ANIM)
+	if anim == null:
+		return
+
+	_flick_active = true
+	var clamped := clampf(ratio, 0.0, 1.0)
+	if _anim.current_animation != FLICK_IN_ANIM:
+		_kill_flick_tween()
+		_anim.speed_scale = 0.0
+		_anim.play(FLICK_IN_ANIM)
+
+	# A barra mapeia só o trecho de wind-up; o resto do clipe é a pose
+	# carregada em hold. Ajuste flick_windup_time no Inspector se o Blender
+	# mudar o tempo do movimento.
+	var windup := minf(flick_windup_time, anim.length)
+	_anim.seek(clamped * windup, true)
+
+
+func release_flick(_ratio: float = 1.0) -> void:
+	if _anim == null or _catching:
+		return
+	if _anim.get_animation(FLICK_OUT_ANIM) == null:
+		return
+
+	_flick_active = true
+	_kill_flick_tween()
+	_anim.speed_scale = flick_out_speed
+	# Blend curto a partir da pose atual. Em carga cheia o FLICK_out já começa
+	# na pose carregada; em carga parcial ele completa o wind-up sem solavanco.
+	_anim.play(FLICK_OUT_ANIM, 0.06)
+
+
+func cancel_flick_charge() -> void:
+	if _anim == null or not _flick_active:
+		return
+
+	if _anim.current_animation != FLICK_IN_ANIM:
+		_finish_flick()
+		return
+
+	var from := _anim.current_animation_position
+	if from <= 0.001:
+		_finish_flick()
+		return
+
+	_kill_flick_tween()
+	_anim.speed_scale = 0.0
+	_flick_tween = create_tween()
+	_flick_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flick_tween.tween_method(
+		func(position: float) -> void: _anim.seek(position, true),
+		from,
+		0.0,
+		maxf(from / 3.0, 0.05)
+	)
+	_flick_tween.finished.connect(_finish_flick)
+
+
+## Encerra o gesto e volta ao IDLE. Durante um CATCH, quem assume é o
+## _start_catch, então não reaplica o IDLE.
+func _finish_flick() -> void:
+	_flick_active = false
+	_kill_flick_tween()
+	if _anim != null and not _catching:
+		_apply_idle()
+
+
+## Chamado antes de um CATCH/pega peça. FLICK_in/out e CATCH usam o mesmo
+## AnimationPlayer; devolver ao IDLE é suficiente (o CATCH assume em seguida).
+func _reset_flick_state() -> void:
+	if not _flick_active:
+		return
+	_flick_active = false
+	_kill_flick_tween()
+	if _anim != null and not _catching:
+		_apply_idle()
+
+
+func _on_flick_animation_finished(animation_name: StringName) -> void:
+	if animation_name == FLICK_OUT_ANIM and _flick_active:
+		_finish_flick()
+
+
+func is_catching() -> bool:
+	return _catching
+
+
+func _kill_flick_tween() -> void:
+	if _flick_tween and _flick_tween.is_valid():
+		_flick_tween.kill()
+	_flick_tween = null
+
+
 func set_movement_mode(mode: MovementMode) -> void:
 	movement_mode = mode
 
@@ -440,7 +594,7 @@ func _apply_movement_mode() -> void:
 
 
 func grab_body(body: Grabbable) -> void:
-	if body == null:
+	if body == null or body.grab_locked or body.is_held:
 		return
 	if _held == body:
 		return
@@ -448,20 +602,30 @@ func grab_body(body: Grabbable) -> void:
 		cancel_grab()
 
 	_retracted = false
+	_reset_flick_state()
 	_catching = true
+	_pending_grab = null
 	if _rewind_tween and _rewind_tween.is_valid():
 		_rewind_tween.kill()
 		_rewind_tween = null
 	if _catch_tween and _catch_tween.is_valid():
 		_catch_tween.kill()
 		_catch_tween = null
-	if _anim != null:
-		_start_catch(_anim.current_animation_position)
-	_grab(body)
+
+	if _anim == null:
+		_grab(body)
+		return
+
+	# O CATCH toca vazio; o _process_pending_grab pega a peça quando a mão
+	# estiver visualmente fechada.
+	_pending_grab = body
+	_start_catch(_anim.current_animation_position)
 
 
 func cancel_grab() -> void:
 	if _held == null:
+		if _pending_grab != null:
+			cancel_catch()
 		release_guard = Callable()
 		return
 
@@ -479,6 +643,21 @@ func cancel_grab() -> void:
 			_catch_tween.kill()
 			_catch_tween = null
 		_rewind_catch()
+
+
+## Cancela um CATCH que ainda não virou grab (pending). Rebobina a mão.
+func cancel_catch() -> void:
+	_pending_grab = null
+	if _catch_tween and _catch_tween.is_valid():
+		_catch_tween.kill()
+		_catch_tween = null
+
+	if _catching and _held == null:
+		_catching = false
+		_rewind_catch()
+
+	if _held == null:
+		release_guard = Callable()
 
 
 func _physics_process(delta: float) -> void:
@@ -523,7 +702,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
-			if _catching:
+			if _pending_grab != null:
+				cancel_catch()
+			elif _catching:
 				_on_release()
 			elif _held != null:
 				_release_held()
@@ -572,7 +753,9 @@ func _on_press() -> void:
 	if _catching:
 		return
 
+	_reset_flick_state()
 	_catching = true
+	_pending_grab = null
 
 	if _rewind_tween and _rewind_tween.is_valid():
 		_rewind_tween.kill()
@@ -600,13 +783,14 @@ func _start_catch(from_position: float) -> void:
 	if remaining <= 0.001:
 		return
 
-	# Ease-out: reage na hora e desacelera no fim, em vez de fechar linearmente.
+	# Linear + catch_duration = 1.0 toca o clipe CATCH no ritmo autoral
+	# (o fechamento real fica em ~0,5 s). Baixe catch_duration para acelerar.
 	var duration := catch_duration * (remaining / _catch_length)
 	if _catch_tween and _catch_tween.is_valid():
 		_catch_tween.kill()
 
 	_catch_tween = create_tween()
-	_catch_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_catch_tween.set_trans(Tween.TRANS_LINEAR)
 	_catch_tween.tween_method(
 		func(time: float) -> void: _anim.seek(time, true),
 		start,
@@ -617,6 +801,12 @@ func _start_catch(from_position: float) -> void:
 
 func _on_release() -> void:
 	if not _catching:
+		return
+
+	# O CATCH ainda está fechando a mão: o release é ignorado para o grab
+	# acontecer no _process_pending_grab. Sem isso, soltar cedo cancelaria o
+	# CATCH no meio.
+	if _pending_grab != null:
 		return
 
 	# O BuildController pode recusar o drop (tile inválido). Nesse caso a mão
@@ -685,7 +875,7 @@ func _try_grab() -> void:
 	if grab_selector.is_valid():
 		var selected = grab_selector.call()
 		if selected is Grabbable:
-			_grab(selected)
+			_queue_grab(selected)
 			return
 
 	if grab_shape == null or grab_shape.shape == null:
@@ -733,7 +923,7 @@ func _try_grab() -> void:
 			best_world_distance = world_distance
 
 	if best:
-		_grab(best)
+		_queue_grab(best)
 
 
 func _grab(body: Grabbable) -> void:

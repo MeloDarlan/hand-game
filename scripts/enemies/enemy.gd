@@ -9,6 +9,7 @@ signal leaked(enemy: Enemy)
 
 const HEALTH_BAR_WIDTH := 0.8
 const HEALTH_BAR_HEIGHT := 0.09
+const STUN_ALERT_OFFSET_Y := 0.62
 
 var data: EnemyData
 var is_alive := true
@@ -19,11 +20,15 @@ var _waypoints := PackedVector3Array()
 var _index := 0
 var _slow_time := 0.0
 var _speed_multiplier := 1.0
+var _stun_time := 0.0
+var _stun_phase := 0.0
 
 var _mesh: MeshInstance3D
 var _material: StandardMaterial3D
 var _bar: MeshInstance3D
 var _bar_material: StandardMaterial3D
+var _stun_alert: Label3D
+var _stun_alert_tween: Tween
 var _built := false
 
 
@@ -76,11 +81,28 @@ func _build() -> void:
 	_bar.position.y = data.height + 0.32
 	add_child(_bar)
 
+	_stun_alert = Label3D.new()
+	_stun_alert.name = "StunAlert"
+	_stun_alert.text = "!"
+	_stun_alert.font_size = 96
+	_stun_alert.pixel_size = 0.0032
+	_stun_alert.modulate = Color(1.0, 0.82, 0.22)
+	_stun_alert.outline_modulate = Color(0.08, 0.05, 0.02)
+	_stun_alert.outline_size = 18
+	_stun_alert.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_stun_alert.no_depth_test = true
+	_stun_alert.position.y = data.height + STUN_ALERT_OFFSET_Y
+	_stun_alert.visible = false
+	add_child(_stun_alert)
+
 
 func _process(delta: float) -> void:
 	if not is_alive:
 		return
 	_tick_slow(delta)
+	if _stun_time > 0.0:
+		_tick_stun(delta)
+		return
 	_follow_path(delta)
 
 
@@ -90,6 +112,67 @@ func _tick_slow(delta: float) -> void:
 	_slow_time = maxf(_slow_time - delta, 0.0)
 	if _slow_time <= 0.0:
 		_speed_multiplier = 1.0
+
+
+## Peteleco: para de andar/rotacionar pelo tempo pedido. Um novo stun apenas
+## renova (nunca empilha além do maior tempo restante).
+func apply_stun(duration: float) -> void:
+	if not is_alive or duration <= 0.0:
+		return
+	_stun_time = maxf(_stun_time, duration)
+	_stun_phase = 0.0
+	_show_stun_alert()
+
+
+func is_stunned() -> bool:
+	return _stun_time > 0.0
+
+
+func _tick_stun(delta: float) -> void:
+	_stun_time = maxf(_stun_time - delta, 0.0)
+	_stun_phase += delta
+
+	if _stun_alert != null and _stun_alert.visible and data != null:
+		_stun_alert.position.y = (
+			data.height + STUN_ALERT_OFFSET_Y + sin(_stun_phase * 7.0) * 0.045
+		)
+
+	if _stun_time <= 0.0:
+		_hide_stun_alert()
+
+
+func _show_stun_alert() -> void:
+	if _stun_alert == null:
+		return
+	if _stun_alert_tween and _stun_alert_tween.is_valid():
+		_stun_alert_tween.kill()
+
+	_stun_alert.visible = true
+	_stun_alert.scale = Vector3.ONE * 0.2
+	if data != null:
+		_stun_alert.position.y = data.height + STUN_ALERT_OFFSET_Y
+
+	_stun_alert_tween = create_tween()
+	_stun_alert_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_stun_alert_tween.tween_property(_stun_alert, "scale", Vector3.ONE, 0.22)
+
+
+func _hide_stun_alert() -> void:
+	if _stun_alert == null:
+		return
+	if _stun_alert_tween and _stun_alert_tween.is_valid():
+		_stun_alert_tween.kill()
+
+	_stun_alert_tween = create_tween()
+	_stun_alert_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_stun_alert_tween.tween_property(_stun_alert, "scale", Vector3.ZERO, 0.12)
+	_stun_alert_tween.tween_callback(_hide_stun_alert_now)
+
+
+func _hide_stun_alert_now() -> void:
+	if _stun_alert != null:
+		_stun_alert.visible = false
+		_stun_alert.scale = Vector3.ONE
 
 
 func _follow_path(delta: float) -> void:

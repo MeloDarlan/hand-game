@@ -101,11 +101,13 @@ Pela linha de comando (Windows):
 ## Estrutura do projeto
 
 ```text
-scenes/ui/main_menu.tscn         cena inicial simples (Jogar / Sair)
+scenes/ui/main_menu.tscn         cena inicial com tema, Jogar/Sair, atalhos e board 3D
+scenes/ui/menu_board.tscn        diorama 3D do board v2 girando no fundo
 scenes/main.tscn                 cena principal de gameplay
 scenes/hand_player.tscn          mão: PalmPivot, HoldPoint, GrabArea, ArmJelly
 scenes/ui/hud.tscn               top bar, toolbar e overlay de fim de jogo
-scripts/ui/main_menu.gd          montagem da tela inicial
+scripts/ui/main_menu.gd          comportamento do menu (foco, hover e entrada)
+scripts/ui/menu_board.gd         rotação do diorama e paleta unlit do board
 scripts/audio/audio_manager.gd   autoload de efeitos pontuais de combate e vitória
 scripts/camera_iso.gd            câmera isométrica ortográfica
 scripts/board.gd                 grade, caminho, ocupação, mapa, highlights, range ring e giro Q/E com bounce
@@ -116,10 +118,11 @@ scripts/enemies/                 Enemy e WaveManager
 scripts/towers/                  TowerPiece, Projectile, OcclusionOutline e sync visual no giro
 scripts/ui/hud.gd                HUD/toolbar
 scripts/data/                    Resources de balanceamento
+resources/ui/main_menu_theme.tres tema do menu (Labels, botões e cartão)
 resources/                       torres, inimigos e ondas (.tres)
 occlusion_outline.gdshader       outline 2D das máscaras mão/peça
 held_piece_dof.gdshader          desfoque de tela da peça segurada (profundidade do tile)
-assets/hand-game.glb             mão + CATCH/IDLE
+assets/hand/hand.glb              mão + animações CATCH/IDLE/FLICK_in/FLICK_out
 assets/oleos.glb                 modelo do Olho Laser (reutiliza o olho verde original)
 assets/maps/arena_prototipo.glb   mapa 3D de protótipo, com cores chapadas e sem texturas
 assets/maps/preview_arena_prototipo.png prévia superior do mapa
@@ -178,14 +181,15 @@ antebraço para reduzir a mão sem expor o corte. Detalhes em `AGENT.md`.
 Distribuído sob a licença MIT. Veja [LICENSE](LICENSE) para mais detalhes.
 
 
-## Build de protótipo — mapa simples e menu mínimo
+## Build de protótipo - mapa simples e menu com diorama 3D
 
 - `project.godot` abre `scenes/ui/main_menu.tscn` e registra `AudioManager` como autoload.
-- `Board` instancia `assets/maps/arena_prototipo.glb` para a grade 9×9; se o GLB não estiver importado ou a escala for alterada, usa o fallback procedural com as mesmas cores chapadas.
+- `Board` instancia `assets/maps/arena_prototipo_v2.glb` para a grade 9×9; se o GLB não estiver importado ou a escala for alterada, usa o fallback procedural com as mesmas cores chapadas.
 - O GLB utiliza materiais PBR glTF explícitos (não depende de vertex colors). O `Board` também aplica uma paleta de `StandardMaterial3D` sem iluminação às malhas reconhecidas.
 - A estrada é redesenhada em runtime pelo Godot com `BoxMesh` e materiais sem iluminação, acima do piso. Isso evita que a rota desapareça por incompatibilidade do importador GLB ou fique atrás dos tiles. Os inimigos recebem waypoints em Y=0.102, logo acima da estrada.
 - A rota tem três faixas horizontais conectadas nas laterais. As 35 células do GLB correspondem a `Board._default_path()`.
-- O menu contém somente HAND DEFENSE, JOGAR e SAIR. Sem subtítulo, controles, painel ou música.
+- O menu tem tema central (`resources/ui/main_menu_theme.tres`), título **HAND DEFENSE**, JOGAR/SAIR e o cartão **Atalhos** com a legenda de teclas (MOUSE, CLIQUE, 1–4, Q/E, ESPAÇO). Sem header, rodapé, subtítulo, descrição ou stats.
+- O fundo do menu é o board v2 em 3D (`scenes/ui/menu_board.tscn`), girando a ~9°/s atrás da UI. A fundação profunda fica oculta e a paleta unlit do jogo é aplicada ao diorama; câmera e ambiente são próprios do menu.
 - A toolbar tem **4 botões** (Canhão, Rápida, Gelo e Olho Laser) com nome e custo; clicar de novo no botão selecionado cancela a colocação e o Iniciar onda fica desabilitado durante a onda e no fim de jogo.
 - O tabuleiro gira **90° por toque** de `Q`/`E` apenas em BUILD, com bounce; as torres acompanham o giro sem atraso e são encaixadas na célula ao fim da animação.
 - A câmera ortográfica tem um `CameraAttributesPractical` preparado para **desfoque de distância** (far blur), mas o efeito está **desligado** nesta build (`dof_blur_far_enabled` inativo): o tabuleiro fica nítido do início ao fim. O código do desfoque da peça segurada (`held_piece_dof.gdshader` + `OcclusionOutline`) permanece no projeto e volta a agir quando o far blur é religado. A **mão** usa `depth_draw_always` no shader do jelly para não ser desfocada junto com o fundo, e a HUD/outline nunca são afetados.
@@ -199,7 +203,7 @@ Distribuído sob a licença MIT. Veja [LICENSE](LICENSE) para mais detalhes.
 ## Testes necessários no Godot 4.7
 
 1. Abra `project.godot` e aguarde a importação do GLB e dos WAVs.
-2. Execute F5 e confirme que o menu apresenta apenas título, Jogar e Sair.
+2. Execute F5 e confirme o menu: título, cartão **Atalhos**, board 3D girando no fundo, JOGAR/SAIR, foco por `Tab` e `Enter` no botão JOGAR.
 3. Clique em Jogar e verifique se a estrada está acima dos tiles e se acompanha a rota dos inimigos.
 4. Coloque cada torre, incluindo o Olho Laser, e confirme o encaixe na grade.
 5. Confirme que o Olho Laser faz squash/stretch antes do feixe e que as demais torres não deformam.

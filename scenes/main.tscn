@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://ca1hhf3tvasip" path="res://scripts/build/build_controller.gd" id="6_build"]
 [ext_resource type="Script" uid="uid://3ulmt3ewo0uu" path="res://scripts/game/game_manager.gd" id="7_game"]
 [ext_resource type="Script" uid="uid://bbyvu4ulqeati" path="res://scripts/towers/OcclusionOutline.gd" id="8_outline"]
+[ext_resource type="Script" uid="uid://yq72cadw0cll" path="res://scripts/game/flick_controller.gd" id="9_flick"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -66,7 +67,8 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 board_path = NodePath("../Board")
 pinch_offset = Vector3(0, 0.6, -0.8)
-hide_cursor = false
+catch_duration = 0.30000000000000004
+flick_windup_time = 0.30000000000000004
 
 [node name="HUD" parent="." unique_id=1761375032 instance=ExtResource("4_hud")]
 unique_name_in_owner = true
@@ -82,6 +84,10 @@ script = ExtResource("6_build")
 [node name="GameManager" type="Node" parent="." unique_id=1421402284]
 unique_name_in_owner = true
 script = ExtResource("7_game")
+
+[node name="FlickController" type="Node" parent="." unique_id=574014254]
+unique_name_in_owner = true
+script = ExtResource("9_flick")
 
 [node name="OcclusionOutline" type="Node" parent="." unique_id=1382892867]
 script = ExtResource("8_outline")

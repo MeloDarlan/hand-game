@@ -23,6 +23,7 @@ const INVALID_CELL := Vector2i(-999, -999)
 var selected_index := -1
 
 var _held: TowerPiece
+var _pending_spawn: TowerPiece
 var _origin_cell := INVALID_CELL
 ## Créditos já pagos pela peça em mão no CATCH (0 para torre em movimento).
 var _paid_cost := 0
@@ -56,6 +57,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# O HandController pode cancelar o CATCH por foco/game over; nesse caso a
+	# peça pendente precisa ser liberada e o custo devolvido.
+	if _pending_spawn != null and not _hand.is_catching():
+		cancel_placement()
+
 	_sync_tower_grab_locks()
 	_update_hand_preview()
 
@@ -125,7 +131,7 @@ func select_tower(index: int) -> void:
 	if index < 0 or index >= tower_types.size():
 		return
 
-	if index == selected_index and _held != null:
+	if index == selected_index and (_held != null or _pending_spawn != null):
 		cancel_placement()
 		return
 
@@ -175,11 +181,12 @@ func _spawn_piece() -> void:
 
 	var piece := TowerPiece.new()
 	piece.setup(tower)
+	# Fica invisível enquanto a mão fecha; aparece na palma no commit do CATCH.
+	piece.visible = false
 	_towers.add_child(piece)
 
-	_held = piece
+	_pending_spawn = piece
 	_origin_cell = INVALID_CELL
-	_hand.release_guard = _can_release_held
 	_hand.grab_body(piece)
 
 
@@ -230,7 +237,7 @@ func _pick_tower_at_hand() -> Grabbable:
 
 func _sync_tower_grab_locks() -> void:
 	var should_lock := _game.state != GameManager.State.BUILD
-	if should_lock and _held != null:
+	if should_lock and (_held != null or _pending_spawn != null or _hand.is_catching()):
 		cancel_placement()
 	if should_lock == _tower_grab_lock_state:
 		return
@@ -246,7 +253,7 @@ func _update_hand_preview() -> void:
 		return
 	# Com peça na mão o único indicador é o placement verde/vermelho no pé.
 	# O ciano fica reservado para a mão vazia (região do GrabArea/pick).
-	if _held != null:
+	if _held != null or _hand.is_catching():
 		_board.hide_hand_preview()
 		return
 	var center := _hand.get_grab_region_position()
@@ -259,7 +266,19 @@ func _update_hand_preview() -> void:
 
 func _on_grab_started(body: Grabbable) -> void:
 	var piece := body as TowerPiece
-	if piece == null or not piece.is_placed:
+	if piece == null:
+		return
+
+	# Commit de uma peça nova da toolbar: estava invisível durante o CATCH.
+	if piece == _pending_spawn:
+		_pending_spawn = null
+		_held = piece
+		_origin_cell = INVALID_CELL
+		_hand.release_guard = _can_release_held
+		piece.visible = true
+		return
+
+	if not piece.is_placed:
 		return
 
 	# Pegou uma torre já colocada: libera a célula e entra em modo de mudança.
@@ -371,8 +390,22 @@ func _refund_paid_cost(ratio: float) -> void:
 
 
 func _cancel_current() -> void:
-	if _held == null:
+	if _pending_spawn != null:
+		var pending := _pending_spawn
+		_pending_spawn = null
+		_hand.cancel_catch()
+		_refund_paid_cost(1.0)
+		pending.queue_free()
+		_origin_cell = INVALID_CELL
 		_hand.release_guard = Callable()
+		_stop_preview()
+		return
+
+	if _held == null:
+		# Pode ser um CATCH pendente de uma torre já colocada.
+		_hand.cancel_catch()
+		_hand.release_guard = Callable()
+		_stop_preview()
 		return
 
 	var piece := _held

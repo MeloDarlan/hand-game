@@ -1,13 +1,9 @@
 extends Node3D
 class_name Board
 
-## Tabuleiro isométrico: a malha e o caminho são visuais; a grade continua
-## sendo a fonte de verdade para ocupação e posicionamento das torres.
-## A estrada visual vem de um GLB simples, com cores chapadas e sem texturas de imagem.
-
 const TILE_HEIGHT := 0.14
 const INVALID_CELL := Vector2i(-999, -999)
-const PROTOTYPE_MAP_PATH := "res://assets/maps/arena_prototipo.glb"
+const PROTOTYPE_MAP_PATH := "res://assets/maps/arena_prototipo_v2.glb"
 
 @export var grid_size := Vector2i(9, 9)
 @export var tile_size := 1.0
@@ -22,13 +18,10 @@ const PROTOTYPE_MAP_PATH := "res://assets/maps/arena_prototipo.glb"
 @export var hand_ring_color := Color(0.35, 0.85, 1.0, 0.32)
 
 @export_group("Rotation")
-## Passo do giro do tabuleiro a cada toque de Q/E, em graus.
 @export var rotation_step_degrees := 90.0
-## Duração base do giro de 90° (o bounce overshoot usa TRANS_BACK).
+## Duração base do giro com bounce overshoot usa TRANS_BACK
 @export var rotation_duration := 0.34
 
-## Ligado apenas na fase BUILD pelo GameManager (evita girar durante a onda).
-## Ao desligar, finaliza a animação imediatamente para alinhar tudo.
 var rotation_enabled := true:
 	set(value):
 		if rotation_enabled == value:
@@ -37,7 +30,6 @@ var rotation_enabled := true:
 		if not value:
 			finish_rotation()
 
-## Caminho em células. Vazio = rota serpentina de três faixas.
 var path_cells: Array = []
 
 var _path_lookup := {}
@@ -68,8 +60,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-
-	# Compara também physical_keycode para layouts/IME que não preenchem keycode.
 	var key_event := event as InputEventKey
 	var direction := 0.0
 	if key_event.keycode == KEY_Q or key_event.physical_keycode == KEY_Q:
@@ -79,10 +69,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if is_zero_approx(direction):
 		return
 
-	# Cada toque soma um passo fixo (90° por padrão) ao alvo acumulado.
-	# Segurar a tecla não repete graças ao filtro de event.echo. Q gira para a
-	# esquerda na tela; E para a direita. As demais operações (world_to_cell,
-	# cell_to_world, clamp, highlights) usam o transform local e acompanham.
 	_target_rotation_y += deg_to_rad(rotation_step_degrees) * direction
 	_animate_rotation()
 	get_viewport().set_input_as_handled()
@@ -98,17 +84,11 @@ func _animate_rotation() -> void:
 		_finish_board_rotation()
 		return
 
-	# Escala a duração pela distância restante para toques encadeados não
-	# ficarem rápidos demais nem travarem a animação anterior.
 	var step := deg_to_rad(maxf(rotation_step_degrees, 1.0))
 	var step_count := maxf(absf(remaining) / step, 1.0)
 	var duration := maxf(rotation_duration * step_count, 0.05)
 
 	_rotation_tween = create_tween()
-	# TRANS_BACK/EASE_OUT gira um pouco além do alvo e volta (bounce).
-	# tween_method aplica o ângulo e sincroniza as torres no mesmo passo do
-	# Tween: Tweens rodam depois de _process, então um _process separado
-	# deixaria o visual das torres 1 frame atrasado.
 	_rotation_tween.tween_method(
 		_apply_board_angle,
 		rotation.y,
