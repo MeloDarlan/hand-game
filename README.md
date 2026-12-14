@@ -10,6 +10,12 @@ créditos de onda.
 ![Physics](https://img.shields.io/badge/Physics-Jolt%20Physics-478CBF)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+## Alpha (Windows)
+
+Builds de teste ficam na aba [Releases](../../releases). Baixe o `.exe` da tag
+`v*-alpha`, execute e pronto — não precisa de instalador. O alpha é single-player
+e ainda está em desenvolvimento.
+
 ## Loop
 
 1. **BUILD** — arraste uma torre da hotbar (ou do tabuleiro) e solte em um tile

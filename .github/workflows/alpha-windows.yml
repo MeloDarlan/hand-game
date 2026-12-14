@@ -1,0 +1,46 @@
+name: Alpha Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export-windows:
+    name: Exportar alpha (Windows)
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7
+      options: --user root
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Importar recursos
+        run: godot --headless --path . --import
+
+      - name: Exportar Windows
+        run: |
+          mkdir -p build/windows
+          godot --headless --path . --export-release "Windows Desktop" build/windows/HandDefense-alpha.exe
+
+      - name: Guardar artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: HandDefense-alpha-windows
+          path: build/windows/HandDefense-alpha.exe
+
+      - name: Publicar pre-release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Hand Defense Alpha ${{ github.ref_name }}
+          prerelease: true
+          generate_release_notes: true
+          files: build/windows/HandDefense-alpha.exe
