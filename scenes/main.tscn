@@ -3,11 +3,16 @@
 [ext_resource type="Script" uid="uid://ceihin1fne52o" path="res://scripts/camera_iso.gd" id="1_camera"]
 [ext_resource type="Script" uid="uid://du1o0hkyfyalv" path="res://scripts/board.gd" id="2_board"]
 [ext_resource type="PackedScene" uid="uid://dl3ibcsovqmco" path="res://scenes/hand_player.tscn" id="3_hand"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
-[ext_resource type="Script" uid="uid://ctlrx6wbdxkdi" path="res://scripts/enemies/wave_manager.gd" id="5_waves"]
+[ext_resource type="PackedScene" uid="uid://i22obky055lk" path="res://scenes/ui/hud.tscn" id="4_hud"]
+[ext_resource type="Script" uid="uid://kwuuufw5plsw" path="res://scripts/enemies/wave_director.gd" id="5_waves"]
 [ext_resource type="Script" uid="uid://ca1hhf3tvasip" path="res://scripts/build/build_controller.gd" id="6_build"]
 [ext_resource type="Script" uid="uid://3ulmt3ewo0uu" path="res://scripts/game/game_manager.gd" id="7_game"]
 [ext_resource type="Script" uid="uid://bbyvu4ulqeati" path="res://scripts/towers/OcclusionOutline.gd" id="8_outline"]
+[ext_resource type="Script" uid="uid://yq72cadw0cll" path="res://scripts/game/flick_controller.gd" id="9_flick"]
+[ext_resource type="Script" uid="uid://bcxa56357jqpj" path="res://scripts/game/run_state.gd" id="10_run"]
+[ext_resource type="Script" uid="uid://2rd8l6ktr6y7" path="res://scripts/progression/progression_manager.gd" id="11_progression"]
+[ext_resource type="PackedScene" uid="uid://cgglnl3t5tdvm" path="res://scenes/ui/upgrade_tree_overlay.tscn" id="12_tree"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="13_pause"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -49,6 +54,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.494298)
 attributes = SubResource("CameraAttributes_main")
 script = ExtResource("1_camera")
 
+[node name="UpgradeTreeOverlay" parent="Camera3D" unique_id=188923226 instance=ExtResource("12_tree")]
+unique_name_in_owner = true
+
 [node name="Board" type="Node3D" parent="." unique_id=2141213763]
 unique_name_in_owner = true
 script = ExtResource("2_board")
@@ -66,12 +74,19 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 board_path = NodePath("../Board")
 pinch_offset = Vector3(0, 0.6, -0.8)
-hide_cursor = false
+follow_speed = 20.0
+catch_duration = 0.30000000000000004
+catch_grab_time = 0.3
+grab_radius = 1.5
+flick_windup_time = 0.30000000000000004
 
 [node name="HUD" parent="." unique_id=1761375032 instance=ExtResource("4_hud")]
 unique_name_in_owner = true
 
-[node name="WaveManager" type="Node" parent="." unique_id=1621224575]
+[node name="PauseMenu" parent="." unique_id=1382892868 instance=ExtResource("13_pause")]
+unique_name_in_owner = true
+
+[node name="WaveDirector" type="Node" parent="." unique_id=1621224575]
 unique_name_in_owner = true
 script = ExtResource("5_waves")
 
@@ -83,6 +98,19 @@ script = ExtResource("6_build")
 unique_name_in_owner = true
 script = ExtResource("7_game")
 
+[node name="RunState" type="Node" parent="." unique_id=2007476956]
+unique_name_in_owner = true
+script = ExtResource("10_run")
+
+[node name="ProgressionManager" type="Node" parent="." unique_id=274824086]
+unique_name_in_owner = true
+script = ExtResource("11_progression")
+
+[node name="FlickController" type="Node" parent="." unique_id=574014254]
+unique_name_in_owner = true
+script = ExtResource("9_flick")
+
 [node name="OcclusionOutline" type="Node" parent="." unique_id=1382892867]
+unique_name_in_owner = true
 script = ExtResource("8_outline")
 hand_path = NodePath("../HandPlayer")

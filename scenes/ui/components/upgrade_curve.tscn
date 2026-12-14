@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dy87iu70xj3qq"]
+
+[ext_resource type="Script" uid="uid://cs5pxc0uvn466" path="res://scripts/ui/components/upgrade_curve.gd" id="1_curve"]
+[ext_resource type="Shader" uid="uid://bxuouhiahxghe" path="res://resources/shaders/texture_tint.gdshader" id="3_nemfs"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jmhum"]
+resource_local_to_scene = true
+shader = ExtResource("3_nemfs")
+shader_parameter/tint = Color(1, 0.5, 0.25, 1)
+shader_parameter/shading = 1.0
+shader_parameter/base_luminance = 0.604
+shader_parameter/highlight_threshold = 0.85
+
+[node name="UpgradeCurve" type="Control" unique_id=144824985]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_curve")
+
+[node name="Nine" type="NinePatchRect" parent="." unique_id=1649759018]
+texture_filter = 2
+material = SubResource("ShaderMaterial_jmhum")
+layout_mode = 0

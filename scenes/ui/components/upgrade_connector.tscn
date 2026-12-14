@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/upgrade_connector.gd" id="1_conn"]
+[ext_resource type="Texture2D" path="res://resources/textures/paint_test/arrow_gray.png" id="2_gray"]
+
+[node name="UpgradeConnector" type="Control"]
+mouse_filter = 2
+texture_filter = 1
+script = ExtResource("1_conn")
+arrow_texture = ExtResource("2_gray")

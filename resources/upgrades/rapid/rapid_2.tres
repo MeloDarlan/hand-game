@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://cruoy0au8j6bc"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 1
+mode = 1
+value = 0.3
+
+[resource]
+script = ExtResource("1_data")
+id = &"rapid_2"
+display_name = "Sobrecarga"
+description = "+30% de cadência. Dispara muito mais por segundo."
+branch = 1
+tier = 2
+cost = 150
+prerequisites = Array[StringName]([&"rapid_1"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+tree_position = Vector2(780, 460)
+accent_color = Color(0.95, 0.28, 0.68, 1)

@@ -1,6 +1,63 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://i22obky055lk"]
 
-[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://wlct1jc8w0ff" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Texture2D" uid="uid://ch8fnutc3i3uo" path="res://resources/textures/paint_test/files/upgrades_titulo.png" id="2_hqnrr"]
+[ext_resource type="Script" uid="uid://fseq0juqymg8" path="res://scripts/ui/components/hover_button.gd" id="3_hover"]
+[ext_resource type="Texture2D" uid="uid://682aguhck6vb" path="res://resources/textures/paint_test/files/start_titulo_v2.png" id="4_8qguk"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_charge_bg"]
+bg_color = Color(0.027, 0.043, 0.063, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.45, 0.6, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_charge_fill"]
+bg_color = Color(0.35, 0.9, 1, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cooldown_bg"]
+bg_color = Color(0.025, 0.035, 0.055, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.38, 0.55, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cooldown_fill"]
+bg_color = Color(0.38, 0.55, 0.72, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tooltip"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.035, 0.05, 0.075, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.6, 0.9, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 36.0
@@ -18,10 +75,10 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[node name="HUD" type="CanvasLayer"]
+[node name="HUD" type="CanvasLayer" unique_id=1435886023]
 script = ExtResource("1_hud")
 
-[node name="Root" type="Control" parent="."]
+[node name="Root" type="Control" parent="." unique_id=319198114]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,7 +87,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Margin" type="MarginContainer" parent="Root"]
+[node name="Margin" type="MarginContainer" parent="Root" unique_id=54335140]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -43,54 +100,129 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 16
 
-[node name="Layout" type="VBoxContainer" parent="Root/Margin"]
+[node name="Layout" type="VBoxContainer" parent="Root/Margin" unique_id=1778311373]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="TopBar" type="HBoxContainer" parent="Root/Margin/Layout"]
+[node name="TopBar" type="HBoxContainer" parent="Root/Margin/Layout" unique_id=254062252]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 22
 
-[node name="CreditsLabel" type="Label" parent="Root/Margin/Layout/TopBar"]
+[node name="CreditsLabel" type="Label" parent="Root/Margin/Layout/TopBar" unique_id=2029593294]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "Créditos: 100"
+text = "Créditos: 0"
 
-[node name="LivesLabel" type="Label" parent="Root/Margin/Layout/TopBar"]
+[node name="LivesLabel" type="Label" parent="Root/Margin/Layout/TopBar" unique_id=1418502511]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "Vidas: 10"
+text = "Vidas: 10/10"
 
-[node name="WaveLabel" type="Label" parent="Root/Margin/Layout/TopBar"]
+[node name="WaveLabel" type="Label" parent="Root/Margin/Layout/TopBar" unique_id=1703528701]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "Onda: —/3"
+text = "Onda: 1"
 
-[node name="TopSpacer" type="Control" parent="Root/Margin/Layout/TopBar"]
+[node name="TopSpacer" type="Control" parent="Root/Margin/Layout/TopBar" unique_id=698040585]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="StartButton" type="Button" parent="Root/Margin/Layout/TopBar"]
+[node name="TreeButton" type="Button" parent="Root/Margin/Layout/TopBar" unique_id=708311081]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/icon_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
+icon = ExtResource("2_hqnrr")
+flat = true
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_hover")
+hover_scale = 1.06
+hover_color = Color(0.75, 1.35, 0.85, 1)
+
+[node name="StartButton" type="Button" parent="Root/Margin/Layout/TopBar" unique_id=1469145417]
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 focus_mode = 0
-text = "Iniciar onda  [Espaço]"
+theme_type_variation = &"PrimaryButton"
+icon = ExtResource("4_8qguk")
+flat = true
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_hover")
 
-[node name="MiddleSpacer" type="Control" parent="Root/Margin/Layout"]
+[node name="BuildSummary" type="Label" parent="Root/Margin/Layout" unique_id=1621769668]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="MiddleSpacer" type="Control" parent="Root/Margin/Layout" unique_id=492609485]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Toolbar" type="HBoxContainer" parent="Root/Margin/Layout"]
+[node name="TowerHotbar" type="HBoxContainer" parent="Root/Margin/Layout" unique_id=2038734787]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="GameOver" type="CenterContainer" parent="Root"]
+[node name="ChargeBar" type="ProgressBar" parent="Root" unique_id=1332440048]
+visible = false
+layout_mode = 0
+offset_right = 132.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_charge_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_charge_fill")
+show_percentage = false
+
+[node name="CooldownBar" type="ProgressBar" parent="Root" unique_id=1217533191]
+visible = false
+layout_mode = 0
+offset_right = 132.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_cooldown_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_cooldown_fill")
+show_percentage = false
+
+[node name="HotbarTooltip" type="PanelContainer" parent="Root" unique_id=170980730]
+visible = false
+z_index = 20
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tooltip")
+
+[node name="Label" type="Label" parent="Root/HotbarTooltip" unique_id=12922521]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Toast" type="Label" parent="Root" unique_id=553055471]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -340.0
+offset_top = 142.0
+offset_right = 340.0
+offset_bottom = 186.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.72, 1, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.04, 0.07, 0.95)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="GameOver" type="CenterContainer" parent="Root" unique_id=326044852]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -100,30 +232,31 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
 
-[node name="Panel" type="PanelContainer" parent="Root/GameOver"]
+[node name="Panel" type="PanelContainer" parent="Root/GameOver" unique_id=656960422]
 custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Layout" type="VBoxContainer" parent="Root/GameOver/Panel"]
+[node name="Layout" type="VBoxContainer" parent="Root/GameOver/Panel" unique_id=488789809]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="Title" type="Label" parent="Root/GameOver/Panel/Layout"]
+[node name="Title" type="Label" parent="Root/GameOver/Panel/Layout" unique_id=1157811257]
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
-text = "Você defendeu o núcleo!"
+text = "O núcleo caiu"
 horizontal_alignment = 1
 
-[node name="Message" type="Label" parent="Root/GameOver/Panel/Layout"]
+[node name="Message" type="Label" parent="Root/GameOver/Panel/Layout" unique_id=2134384909]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Todas as ondas foram eliminadas."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="RestartButton" type="Button" parent="Root/GameOver/Panel/Layout"]
+[node name="RestartButton" type="Button" parent="Root/GameOver/Panel/Layout" unique_id=2054182393]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_mode = 0
-text = "Jogar de novo  [R]"
+theme_type_variation = &"PrimaryButton"
+text = "Repetir onda  [R]"
+script = ExtResource("3_hover")

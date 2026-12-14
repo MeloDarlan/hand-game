@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="UpgradeCurveStyle" format=3 uid="uid://ce4y3w5ajqby5"]
+
+[ext_resource type="Script" uid="uid://bposqp2npuwwv" path="res://scripts/ui/components/upgrade_curve_style.gd" id="1_style"]
+[ext_resource type="Texture2D" uid="uid://bkkttmrhc6bby" path="res://resources/textures/paint_test/arrow_gray_connection.png" id="2_gray"]
+
+[resource]
+script = ExtResource("1_style")
+texture = ExtResource("2_gray")

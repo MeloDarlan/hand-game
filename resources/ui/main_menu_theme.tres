@@ -1,0 +1,58 @@
+[gd_resource type="Theme" load_steps=3 format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 26.0
+content_margin_top = 24.0
+content_margin_right = 26.0
+content_margin_bottom = 24.0
+bg_color = Color(0.086, 0.137, 0.118, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.235, 0.353, 0.286, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.106, 0.165, 0.141, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.294, 0.416, 0.337, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[resource]
+HBoxContainer/constants/separation = 12
+Label/colors/font_color = Color(0.91, 0.94, 0.88, 1)
+Label/constants/line_spacing = 3
+VBoxContainer/constants/separation = 10
+TitleLabel/base_type = &"Label"
+TitleLabel/colors/font_color = Color(0.929, 0.949, 0.874, 1)
+TitleLabel/colors/font_shadow_color = Color(0, 0, 0, 0.45)
+TitleLabel/constants/shadow_offset_x = 2
+TitleLabel/constants/shadow_offset_y = 3
+TitleLabel/font_sizes/font_size = 66
+CardTitleLabel/base_type = &"Label"
+CardTitleLabel/colors/font_color = Color(0.847, 0.698, 0.416, 1)
+CardTitleLabel/font_sizes/font_size = 13
+KeycapLabel/base_type = &"Label"
+KeycapLabel/colors/font_color = Color(0.847, 0.698, 0.416, 1)
+KeycapLabel/font_sizes/font_size = 12
+ControlActionLabel/base_type = &"Label"
+ControlActionLabel/colors/font_color = Color(0.843, 0.894, 0.8, 1)
+ControlActionLabel/font_sizes/font_size = 16
+CardPanel/base_type = &"PanelContainer"
+CardPanel/styles/panel = SubResource("StyleBoxFlat_card")
+KeycapPanel/base_type = &"PanelContainer"
+KeycapPanel/styles/panel = SubResource("StyleBoxFlat_keycap")

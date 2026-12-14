@@ -14,15 +14,21 @@ config/name="hand game"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+config/version="0.1.0-alpha"
 
 [autoload]
 
 AudioManager="*res://scripts/audio/audio_manager.gd"
+SaveManager="*res://scripts/game/save_manager.gd"
 
 [display]
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://resources/ui/button_theme.tres"
 
 [layer_names]
 

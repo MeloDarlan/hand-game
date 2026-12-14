@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cgglnl3t5tdvm"]
+
+[ext_resource type="Script" uid="uid://cbyfhxt3o856x" path="res://scripts/ui/upgrade_tree_overlay.gd" id="1_overlay"]
+
+[node name="UpgradeTreeOverlay" type="Node3D" unique_id=637835766]
+script = ExtResource("1_overlay")

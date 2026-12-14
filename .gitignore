@@ -4,3 +4,6 @@
 
 # Local AI agent instructions (not part of the game)
 AGENT.md
+
+# Export builds (generated, not versioned)
+build/

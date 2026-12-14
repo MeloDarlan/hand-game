@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://sgyecm4d4cxo"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 16
+value = 5
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = 17
+value = 3
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+stat = 18
+value = 0.08
+
+[resource]
+script = ExtResource("1_data")
+id = &"rapid_3"
+display_name = "Rajada"
+description = "A cada 5 tiros, dispara uma rajada de 3 tiros rápidos."
+branch = 1
+tier = 3
+cost = 320
+prerequisites = Array[StringName]([&"rapid_2"])
+grants = Array[StringName]([&"burst"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
+tree_position = Vector2(700, 310)
+accent_color = Color(0.95, 0.28, 0.68, 1)

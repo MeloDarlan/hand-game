@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu_board.gd" id="1_board"]
+[ext_resource type="PackedScene" path="res://assets/maps/arena_prototipo_v2.glb" id="2_map"]
+
+[sub_resource type="Environment" id="Environment_menu"]
+background_mode = 1
+background_color = Color(0.043, 0.075, 0.063, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.64, 0.74, 0.64, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+
+[node name="MenuBoard" type="Node3D"]
+script = ExtResource("1_board")
+
+[node name="Pivot" type="Node3D" parent="."]
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Map" parent="Pivot" instance=ExtResource("2_map")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(14, 18, 17)
+current = true
+fov = 30.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_menu")

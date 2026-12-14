@@ -21,6 +21,12 @@ const JELLY_SHADER := preload("res://resources/jelly_arm.gdshader")
 @export var squash_amount := 0.1
 @export var albedo_color := Color(0.8, 0.061, 0.036, 1.0)
 @export var roughness_value := 0.45
+## Y no espaço local da malha onde a deformação do antebraço começa (o pulso).
+## Acima deste ponto o antebraço fica rígido; abaixo, a onda do jelly cresce.
+@export var jelly_start_y := 0.90:
+	set(value):
+		jelly_start_y = value
+		_apply_shape_params()
 
 @export_group("Forearm Fade")
 ## O antebraço começa a desaparecer a partir deste ponto (0 = punho, 1 = corte).
@@ -55,22 +61,24 @@ func _ready() -> void:
 		set_process(false)
 		return
 
-	_mesh = parent.get_node_or_null("Model/Armature/Skeleton3D/Cube") as MeshInstance3D
+	_mesh = parent.get_node_or_null("Model/Armature/Skeleton3D/hand") as MeshInstance3D
+	if _mesh == null:
+		# Compatibilidade com o GLB antigo (mesh "Cube").
+		_mesh = parent.get_node_or_null("Model/Armature/Skeleton3D/Cube") as MeshInstance3D
+	if _mesh == null:
+		var meshes := parent.find_children("*", "MeshInstance3D", true, false)
+		if not meshes.is_empty():
+			_mesh = meshes[0] as MeshInstance3D
 
 	if _mesh == null:
-		push_warning("ArmJelly: MeshInstance3D 'Cube' não encontrado.")
+		push_warning("ArmJelly: MeshInstance3D skinned não encontrado no modelo.")
 		set_process(false)
 		return
 
 	_material = ShaderMaterial.new()
 	_material.shader = JELLY_SHADER
 
-	const JELLY_START_Y := 0.90
-	var aabb := _mesh.get_aabb()
-	var arm_length := maxf(JELLY_START_Y - aabb.position.y, 0.1)
-
-	_material.set_shader_parameter("wrist_y", JELLY_START_Y)
-	_material.set_shader_parameter("arm_length", arm_length)
+	_apply_shape_params()
 	_material.set_shader_parameter("bend_amount", bend_amount)
 	_material.set_shader_parameter("squash_amount", 1.0)
 	_material.set_shader_parameter("stretch", 0.0)
@@ -90,6 +98,17 @@ func _ready() -> void:
 	_prev_world_position = _mesh.global_position
 	_prev_world_velocity = Vector3.ZERO
 	_initialized = true
+
+
+func _apply_shape_params() -> void:
+	if _mesh == null or _material == null:
+		return
+
+	var aabb := _mesh.get_aabb()
+	var arm_length := maxf(jelly_start_y - aabb.position.y, 0.1)
+
+	_material.set_shader_parameter("wrist_y", jelly_start_y)
+	_material.set_shader_parameter("arm_length", arm_length)
 
 
 func _process(delta: float) -> void:
