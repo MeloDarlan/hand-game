@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://cdi7nhoubowu7"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 8
+value = 0.15
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = 9
+value = 0.6
+
+[resource]
+script = ExtResource("1_data")
+id = &"frost_3"
+display_name = "Congelamento"
+description = "15% de chance de congelar o alvo por 0.6s."
+branch = 2
+tier = 3
+cost = 320
+prerequisites = Array[StringName]([&"frost_2"])
+grants = Array[StringName]([&"freeze"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+tree_position = Vector2(1025, 310)
+accent_color = Color(0.35, 0.78, 1, 1)

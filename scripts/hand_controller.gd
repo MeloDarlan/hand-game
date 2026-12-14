@@ -72,8 +72,6 @@ enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 @export var placement_retract_distance := 3.0
 
 @export_group("Movement")
-## FOLLOW_MOUSE: a mão segue o cursor 1:1. FIXED_ARM: o braço aponta para
-## uma base fixa na parte inferior da tela.
 @export var movement_mode: MovementMode = MovementMode.FOLLOW_MOUSE:
 	set(value):
 		if movement_mode == value:
@@ -82,7 +80,6 @@ enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 		if is_node_ready():
 			_apply_movement_mode()
 
-## Quanto maior, menos atraso a mão tem atrás do cursor.
 @export var follow_speed := 12.0
 @export var hide_cursor := true
 @export_range(0.0, 20.0) var tilt_degrees := 4.0
@@ -99,8 +96,8 @@ enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 ## Tempo real para percorrer o clipe CATCH inteiro. 1.0 = ritmo natural do
 ## clipe de 1 s do hand.glb; valores menores aceleram o fechamento.
 @export_range(0.1, 2.0, 0.01) var catch_duration := 1.0
-## Posição/tempo do clipe CATCH em que a mão já está visualmente fechada. O
-## objeto é efetivamente pego aqui, não no press. 0.5 = fechamento dos dedos.
+## Tempo do clipe CATCH em que a mão já está visualmente fechada. O drag and
+## drop pega a peça no press; este valor fica como referência de pose/anim.
 @export_range(0.0, 1.5, 0.01) var catch_grab_time := 0.5
 @export var rewind_speed := 2.0
 
@@ -118,10 +115,16 @@ enum MovementMode { FOLLOW_MOUSE, FIXED_ARM }
 @export_range(0.1, 1.2, 0.01) var flick_windup_time := 0.45
 ## Multiplicador de velocidade do FLICK_out. 1.0 = clipe autoral; 1.15 deixa o
 ## estalo e a volta mais secos, com mais sensação de impacto.
-@export_range(0.5, 2.0, 0.01) var flick_out_speed := 1.15
+@export_range(0.5, 3.0, 0.01) var flick_out_speed := 2.5
 
+## Quando false, a mão continua seguindo o mouse, mas não pega, solta ou muda
+## de modo. Usado pela árvore de upgrades (modal sem pausar a cena).
+var interaction_enabled := true
 ## Consultada em _on_release. Se retornar false, a mão continua segurando.
 var release_guard := Callable()
+## Consultada em _on_press. Se retornar false, o clique não inicia CATCH nem
+## grab (usado para desativar a construção fora do BUILD).
+var press_guard := Callable()
 ## Se definido, escolhe o corpo a pegar (usado pelo TD para pegar torres no
 ## tabuleiro, que está atrás do plano da mão). Recebe: nenhum argumento.
 ## Retorna: Grabbable ou null.
@@ -150,6 +153,7 @@ var _retracted := false
 var _catching := false
 var _catch_length := 1.0
 var _catch_tween: Tween
+var _ui_pressing := false
 var _pending_grab: Grabbable
 var _rewind_tween: Tween
 var _flick_tween: Tween
@@ -253,6 +257,7 @@ func apply_pose() -> void:
 
 
 func _process(delta: float) -> void:
+	_sync_mouse_position()
 	_process_follow(delta)
 	_update_hold_point_basis()
 	_process_pending_grab()
@@ -264,10 +269,71 @@ func _process(delta: float) -> void:
 		_held = null
 
 
-## O CATCH começa no press, mas a peça só entra na mão quando os dedos já
-## fecharam. O commit é feito por posição da animação, não por tempo fixo, para
-## continuar correto se catch_duration mudar.
+## A UI pode consumir InputEventMouseMotion. Ler o mouse do viewport mantém a
+## mão no cursor mesmo com a árvore de upgrades aberta.
+func _sync_mouse_position() -> void:
+	var mouse := get_viewport().get_mouse_position()
+	if mouse != _mouse_pos:
+		_mouse_pos = mouse
+		_retracted = false
+
+func set_interaction_enabled(value: bool) -> void:
+	interaction_enabled = value
+
+
+## Alterna entre o cursor do sistema (menu de pausa) e o cursor 3D da mão.
+func set_cursor_visible(value: bool) -> void:
+	if value:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif hide_cursor:
+		Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
+
+
+func is_interaction_enabled() -> bool:
+	return interaction_enabled
+
+## Clique na UI: fecha a mão (CATCH) sem pegar nada. Se a mão já está
+## segurando/fechando em volta da torre, não faz nada: ela já está fechada.
+func ui_press() -> void:
+	if _anim == null or _ui_pressing:
+		return
+	if _catching or _held != null or _pending_grab != null:
+		return
+
+	_reset_flick_state()
+	_ui_pressing = true
+
+	if _rewind_tween and _rewind_tween.is_valid():
+		_rewind_tween.kill()
+		_rewind_tween = null
+	if _catch_tween and _catch_tween.is_valid():
+		_catch_tween.kill()
+		_catch_tween = null
+
+	_start_catch(_anim.current_animation_position)
+
+func ui_release() -> void:
+	if not _ui_pressing:
+		return
+	_ui_pressing = false
+
+	if _catch_tween and _catch_tween.is_valid():
+		_catch_tween.kill()
+		_catch_tween = null
+
+	if _catching or _held != null:
+		return
+	_rewind_catch()
+
+
+## Fallback para commits pendentes. No drag and drop atual, _on_press e
+## grab_body já chamam _commit_pending_grab na hora do press.
 func _process_pending_grab() -> void:
+	# A interação desativada (árvore aberta) impede novo grab/release, mas
+	# não interrompe um CATCH já em andamento. A mão pode terminar de fechar
+	# e continuar segurando a peça acima da árvore.
 	if _pending_grab == null or not _catching or _anim == null:
 		return
 	if _anim.current_animation != "CATCH":
@@ -461,6 +527,12 @@ func get_grab_region_position() -> Vector3:
 	return _project_to_board_plane(point)
 
 
+## Ponto do tabuleiro sob o cursor real (não sob o GrabArea). Após um encaixe
+## a mão pode estar retraída; o seletor do TD deve usar o cursor.
+func get_cursor_board_position() -> Vector3:
+	return _cursor_board_point()
+
+
 ## Raio efetivo do GrabArea no mundo (a esfera é escalada pelo PalmPivot).
 func get_grab_radius() -> float:
 	if grab_area == null:
@@ -468,6 +540,25 @@ func get_grab_radius() -> float:
 	var area_scale := grab_area.global_transform.basis.get_scale()
 	var largest_scale := maxf(maxf(area_scale.x, area_scale.y), area_scale.z)
 	return grab_radius * largest_scale
+
+
+## Projeta o raio 3D da mão no plano da mão para pixels de tela. A câmera
+## ortográfica atual mantém esse raio constante; em perspectiva ele é medido
+## na profundidade do GrabArea.
+func get_grab_screen_radius() -> float:
+	if _camera == null:
+		return 0.0
+
+	var radius_world := get_grab_radius()
+	var center_world := _screen_to_hand_plane(_mouse_pos)
+	var right := _camera.global_transform.basis.x.normalized()
+	var up := _camera.global_transform.basis.y.normalized()
+	var right_screen := _camera.unproject_position(center_world + right * radius_world)
+	var up_screen := _camera.unproject_position(center_world + up * radius_world)
+	return maxf(
+		_mouse_pos.distance_to(right_screen),
+		_mouse_pos.distance_to(up_screen)
+	)
 
 
 ## Após encaixar, a mão recua para revelar a torre. Volta a seguir o cursor
@@ -569,6 +660,22 @@ func is_catching() -> bool:
 	return _catching
 
 
+## Finaliza um arraste mesmo quando o release do mouse é consumido pela UI
+## (hotbar). Atualiza o cursor e encaixa a mão na posição exata do release para
+## que o BuildController calcule a célula de drop correta.
+func request_release(screen_position := Vector2.INF) -> void:
+	# O snap só existe para o drop de uma torre que está na mão. Com a mão
+	# vazia (clique na WAVE, game over ou clique no vazio), mover a raiz da mão
+	# para o alvo ignoraria a suavização do follow e causaria um teleporte.
+	if screen_position != Vector2.INF and is_instance_valid(_held):
+		_mouse_pos = screen_position
+		_retracted = false
+		global_position = _desired_hand_position()
+		_update_hold_point_basis()
+		_held.sync_to_hold_point()
+	_on_release()
+
+
 func _kill_flick_tween() -> void:
 	if _flick_tween and _flick_tween.is_valid():
 		_flick_tween.kill()
@@ -616,10 +723,11 @@ func grab_body(body: Grabbable) -> void:
 		_grab(body)
 		return
 
-	# O CATCH toca vazio; o _process_pending_grab pega a peça quando a mão
-	# estiver visualmente fechada.
+	# O grab é imediato para o drag and drop; o CATCH continua tocando como
+	# animação visual.
 	_pending_grab = body
 	_start_catch(_anim.current_animation_position)
+	_commit_pending_grab()
 
 
 func cancel_grab() -> void:
@@ -690,10 +798,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mouse_pos = event.position
 			_on_press()
 		else:
-			_on_release()
+			request_release(event.position)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if not interaction_enabled:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
 		toggle_movement_mode()
 		get_viewport().set_input_as_handled()
@@ -702,6 +812,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			ui_release()
 			if _pending_grab != null:
 				cancel_catch()
 			elif _catching:
@@ -713,10 +824,12 @@ func _notification(what: int) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 		NOTIFICATION_APPLICATION_FOCUS_IN:
-			if hide_cursor:
-				Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN
-			else:
-				Input.mouse_mode = Input.MOUSE_MODE_CONFINED
+			# Com a pausa aberta o cursor do sistema precisa continuar visível.
+			if not get_tree().paused:
+				if hide_cursor:
+					Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN
+				else:
+					Input.mouse_mode = Input.MOUSE_MODE_CONFINED
 
 			_mouse_pos = get_viewport().get_mouse_position()
 
@@ -750,7 +863,11 @@ func _update_tilt(delta: float) -> void:
 
 
 func _on_press() -> void:
+	if not interaction_enabled:
+		return
 	if _catching:
+		return
+	if press_guard.is_valid() and not bool(press_guard.call()):
 		return
 
 	_reset_flick_state()
@@ -770,6 +887,9 @@ func _on_press() -> void:
 		_start_catch(_anim.current_animation_position)
 
 	_try_grab()
+	# O arraste precisa da peça na mão já no press, mesmo que o CATCH visual
+	# ainda esteja fechando os dedos.
+	_commit_pending_grab()
 
 
 func _start_catch(from_position: float) -> void:
@@ -800,6 +920,8 @@ func _start_catch(from_position: float) -> void:
 
 
 func _on_release() -> void:
+	if not interaction_enabled:
+		return
 	if not _catching:
 		return
 
@@ -809,10 +931,10 @@ func _on_release() -> void:
 	if _pending_grab != null:
 		return
 
-	# O BuildController pode recusar o drop (tile inválido). Nesse caso a mão
-	# permanece fechada e segurando a peça.
-	if release_guard.is_valid() and not bool(release_guard.call()):
-		return
+	# O BuildController calcula a célula do drop. O release nunca bloqueia: o
+	# resultado (colocar, guardar ou voltar à origem) vem no grab_released.
+	if release_guard.is_valid():
+		release_guard.call()
 
 	_catching = false
 	if _catch_tween and _catch_tween.is_valid():
@@ -869,13 +991,41 @@ func _apply_idle() -> void:
 	_anim.speed_scale = 0.0
 
 
+func _is_body_in_screen_grab_radius(body: Grabbable) -> bool:
+	if body == null:
+		return false
+	if _camera == null:
+		return true
+
+	var base_world := body.global_position
+	var top_world := base_world
+	if body is TowerPiece:
+		top_world += Vector3.UP * (body as TowerPiece).get_grip_height()
+
+	var base_screen := _camera.unproject_position(base_world)
+	var top_screen := _camera.unproject_position(top_world)
+	var segment := top_screen - base_screen
+	var closest := base_screen
+	var length_squared := segment.length_squared()
+	if length_squared > 0.0001:
+		var t := clampf((_mouse_pos - base_screen).dot(segment) / length_squared, 0.0, 1.0)
+		closest = base_screen + segment * t
+
+	return _mouse_pos.distance_to(closest) <= get_grab_screen_radius()
+
+
 func _try_grab() -> void:
-	# Torres ficam no tabuleiro, atrás do plano da mão: o TD fornece o alvo
-	# concreto via grab_selector (por célula, em espaço de tela).
+	if not interaction_enabled:
+		return
 	if grab_selector.is_valid():
 		var selected = grab_selector.call()
 		if selected is Grabbable:
-			_queue_grab(selected)
+			# O seletor do TD escolhe a torre pela célula, mas a mão só deve
+			# enfileirá-la se ela estiver dentro do grab_radius projetado em
+			# tela. A esfera 3D do GrabArea fica no plano da mão e não alcança
+			# a torre, que está atrás, no tabuleiro.
+			if _is_body_in_screen_grab_radius(selected):
+				_queue_grab(selected)
 			return
 
 	if grab_shape == null or grab_shape.shape == null:

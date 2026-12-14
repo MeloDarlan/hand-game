@@ -1,8 +1,8 @@
-extends Node3D
 class_name Enemy
+extends Node3D
 
-## Inimigo simples que segue os waypoints do tabuleiro.
-## Não usa física: projéteis acertam por referência/distância.
+## Inimigo que segue os waypoints do tabuleiro. Não usa física.
+## Recebe multiplicadores do WaveDirector sem mutar o EnemyData compartilhado.
 
 signal died(enemy: Enemy)
 signal leaked(enemy: Enemy)
@@ -13,6 +13,7 @@ const STUN_ALERT_OFFSET_Y := 0.62
 
 var data: EnemyData
 var is_alive := true
+var reward_credits := 0
 
 var _health := 0.0
 var _max_health := 1.0
@@ -20,11 +21,15 @@ var _waypoints := PackedVector3Array()
 var _index := 0
 var _slow_time := 0.0
 var _speed_multiplier := 1.0
+var _base_speed_multiplier := 1.0
 var _stun_time := 0.0
 var _stun_phase := 0.0
+var _freeze_time := 0.0
+var _freeze_phase := 0.0
 
 var _mesh: MeshInstance3D
 var _material: StandardMaterial3D
+var _base_color := Color.WHITE
 var _bar: MeshInstance3D
 var _bar_material: StandardMaterial3D
 var _stun_alert: Label3D
@@ -32,11 +37,23 @@ var _stun_alert_tween: Tween
 var _built := false
 
 
-func setup(enemy_data: EnemyData, waypoints: PackedVector3Array) -> void:
+func setup(
+	enemy_data: EnemyData,
+	waypoints: PackedVector3Array,
+	health_multiplier := 1.0,
+	speed_multiplier := 1.0,
+	reward_multiplier := 1.0,
+	visual_scale := 1.0,
+	tint := Color.WHITE
+) -> void:
 	data = enemy_data
 	_waypoints = waypoints
-	_max_health = maxf(data.max_health, 1.0)
+	_base_speed_multiplier = maxf(speed_multiplier, 0.1)
+	_max_health = maxf(data.max_health * health_multiplier, 1.0)
 	_health = _max_health
+	reward_credits = maxi(roundi(data.reward * reward_multiplier), 0)
+	_base_color = data.color.lerp(tint, 0.65) if tint != Color.WHITE else data.color
+	scale = Vector3.ONE * maxf(visual_scale, 0.1)
 	_build()
 
 	if _waypoints.size() > 0:
@@ -53,10 +70,10 @@ func _build() -> void:
 	_built = true
 
 	_material = StandardMaterial3D.new()
-	_material.albedo_color = data.color
+	_material.albedo_color = _base_color
 	_material.roughness = 0.55
 	_material.emission_enabled = true
-	_material.emission = data.color
+	_material.emission = _base_color
 	_material.emission_energy_multiplier = 0.25
 
 	_mesh = MeshInstance3D.new()
@@ -100,6 +117,9 @@ func _process(delta: float) -> void:
 	if not is_alive:
 		return
 	_tick_slow(delta)
+	if _freeze_time > 0.0:
+		_tick_freeze(delta)
+		return
 	if _stun_time > 0.0:
 		_tick_stun(delta)
 		return
@@ -114,8 +134,6 @@ func _tick_slow(delta: float) -> void:
 		_speed_multiplier = 1.0
 
 
-## Peteleco: para de andar/rotacionar pelo tempo pedido. Um novo stun apenas
-## renova (nunca empilha além do maior tempo restante).
 func apply_stun(duration: float) -> void:
 	if not is_alive or duration <= 0.0:
 		return
@@ -175,12 +193,39 @@ func _hide_stun_alert_now() -> void:
 		_stun_alert.scale = Vector3.ONE
 
 
+func apply_freeze(duration: float) -> void:
+	if not is_alive or duration <= 0.0:
+		return
+	_freeze_time = maxf(_freeze_time, duration)
+	_freeze_phase = 0.0
+	if _material != null:
+		_material.emission = Color(0.35, 0.85, 1.0)
+		_material.emission_energy_multiplier = 0.9
+
+
+func is_frozen() -> bool:
+	return _freeze_time > 0.0
+
+
+func _tick_freeze(delta: float) -> void:
+	_freeze_time = maxf(_freeze_time - delta, 0.0)
+	_freeze_phase += delta
+	if _mesh != null:
+		_mesh.rotation.y = sin(_freeze_phase * 18.0) * 0.04
+	if _freeze_time <= 0.0:
+		if _mesh != null:
+			_mesh.rotation.y = 0.0
+		if _material != null:
+			_material.emission = _base_color
+			_material.emission_energy_multiplier = 0.25
+
+
 func _follow_path(delta: float) -> void:
 	if data == null or _index >= _waypoints.size():
 		_leak()
 		return
 
-	var remaining := data.speed * _speed_multiplier * delta
+	var remaining := data.speed * _base_speed_multiplier * _speed_multiplier * delta
 	var last_direction := Vector3.ZERO
 	while remaining > 0.0 and _index < _waypoints.size():
 		var target := _waypoints[_index]
@@ -220,8 +265,16 @@ func take_damage(amount: float) -> void:
 func apply_slow(factor: float, duration: float) -> void:
 	if not is_alive or factor <= 0.0 or duration <= 0.0:
 		return
-	_speed_multiplier = clampf(1.0 - factor, 0.1, 1.0)
+	var new_multiplier := clampf(1.0 - factor, 0.1, 1.0)
+	if _slow_time > 0.0:
+		_speed_multiplier = minf(_speed_multiplier, new_multiplier)
+	else:
+		_speed_multiplier = new_multiplier
 	_slow_time = maxf(_slow_time, duration)
+
+
+func is_slowed() -> bool:
+	return _slow_time > 0.0
 
 
 func _update_bar() -> void:

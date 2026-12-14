@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeCurveStyle" format=3 uid="uid://dx6i5otohxlh7"]
+
+[ext_resource type="Script" uid="uid://bposqp2npuwwv" path="res://scripts/ui/components/upgrade_curve_style.gd" id="1_style"]
+[ext_resource type="Texture2D" uid="uid://nfmr5wfvvvt0" path="res://resources/textures/paint_test/arrow_gray_connection_2.png" id="2_gray"]
+
+[resource]
+script = ExtResource("1_style")
+texture = ExtResource("2_gray")
+region = Rect2i(0, 0, 150, 188)
+pivot = Vector2(127.5, 34)
+patch_left = 0
+patch_right = 146
+entry = Vector2(1, 0)

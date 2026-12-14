@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://efnov4svvfw4"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+[ext_resource type="Texture2D" uid="uid://lbr4vb4hu5tf" path="res://resources/textures/paint_test/toque_gelido.png" id="2_gv1qh"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 6
+value = 0.3
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = 7
+value = 1.5
+
+[resource]
+script = ExtResource("1_data")
+id = &"frost_1"
+display_name = "Toque Gélido"
+description = "Ataques aplicam 30% de slow por 1.5s."
+branch = 2
+cost = 70
+prerequisites = Array[StringName]([&"core_root"])
+grants = Array[StringName]([&"frost"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+tree_position = Vector2(1125, 610)
+icon = ExtResource("2_gv1qh")
+accent_color = Color(0.35, 0.78, 1, 1)

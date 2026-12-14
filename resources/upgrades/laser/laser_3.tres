@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://k5400b54i6hg"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 14
+value = 2
+
+[resource]
+script = ExtResource("1_data")
+id = &"laser_3"
+display_name = "Perfuração"
+description = "O feixe atravessa +2 inimigos, com 50% de dano por salto."
+branch = 3
+tier = 3
+cost = 300
+prerequisites = Array[StringName]([&"laser_1"])
+target_tower = &"eye_laser"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+tree_position = Vector2(1405, 310)
+accent_color = Color(0.35, 1, 0.48, 1)

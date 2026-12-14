@@ -24,6 +24,7 @@ const HAND_LAYER := 1 << 4
 const PIECE_LAYER := 1 << 5
 const OUTLINE_SHADER := preload("res://occlusion_outline.gdshader")
 const BLUR_SHADER := preload("res://held_piece_dof.gdshader")
+const HOTBAR_MASK_SHADER := preload("res://hotbar_hand_mask.gdshader")
 
 @export var hand_path: NodePath
 @export var outline_color := Color(1.0, 0.6, 0.0, 1.0):
@@ -53,6 +54,7 @@ var _outline_rect: ColorRect
 var _outline_material: ShaderMaterial
 var _blur_rect: ColorRect
 var _blur_material: ShaderMaterial
+var _ui_mask_material: ShaderMaterial
 var _active_piece: TowerPiece
 var _saved_layers := {}
 
@@ -116,7 +118,7 @@ func _make_mask_viewport(viewport_name: String, layer: int) -> SubViewport:
 	var viewport := SubViewport.new()
 	viewport.name = viewport_name
 	viewport.transparent_bg = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 	viewport.own_world_3d = false
 	viewport.world_3d = _main_viewport.world_3d
@@ -153,6 +155,19 @@ func _resize_masks() -> void:
 	if _hand_mask_viewport.size != target:
 		_hand_mask_viewport.size = target
 		_piece_mask_viewport.size = target
+
+
+## Material compartilhado pelo HUD para recortar os elementos de interface onde
+## a mão ou a peça segurada aparecem, deixando a mão 3D visível por cima.
+func get_ui_mask_material() -> ShaderMaterial:
+	if _hand_mask_viewport == null or _piece_mask_viewport == null:
+		return null
+	if _ui_mask_material == null:
+		_ui_mask_material = ShaderMaterial.new()
+		_ui_mask_material.shader = HOTBAR_MASK_SHADER
+		_ui_mask_material.set_shader_parameter("hand_mask", _hand_mask_viewport.get_texture())
+		_ui_mask_material.set_shader_parameter("piece_mask", _piece_mask_viewport.get_texture())
+	return _ui_mask_material
 
 
 func _sync_cameras() -> void:
@@ -222,8 +237,6 @@ func _activate(piece: TowerPiece) -> void:
 		_saved_layers[mesh_instance] = mesh_instance.layers
 		mesh_instance.layers = PIECE_LAYER
 
-	_hand_mask_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_piece_mask_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_outline_rect.visible = true
 	_update_outline_rect(piece)
 	_update_blur_rect(piece)
@@ -236,10 +249,6 @@ func _deactivate() -> void:
 	_saved_layers.clear()
 	_active_piece = null
 
-	if _hand_mask_viewport != null:
-		_hand_mask_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if _piece_mask_viewport != null:
-		_piece_mask_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if _outline_rect != null:
 		_outline_rect.visible = false
 	if _blur_rect != null:

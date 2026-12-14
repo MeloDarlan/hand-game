@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu_board.tscn" id="2_board"]
 [ext_resource type="Theme" path="res://resources/ui/main_menu_theme.tres" id="3_theme"]
+[ext_resource type="Script" uid="uid://fseq0juqymg8" path="res://scripts/ui/components/hover_button.gd" id="4_hover"]
 
 [sub_resource type="Gradient" id="Gradient_shade"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -93,23 +94,35 @@ text = "HAND DEFENSE"
 
 [node name="Buttons" type="HBoxContainer" parent="SafeMargin/Layout/Hero/HeroColumn"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="PlayButton" type="Button" parent="SafeMargin/Layout/Hero/HeroColumn/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(230, 60)
+custom_minimum_size = Vector2(210, 60)
 layout_mode = 2
 focus_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "JOGAR"
+script = ExtResource("4_hover")
 
-[node name="QuitButton" type="Button" parent="SafeMargin/Layout/Hero/HeroColumn/Buttons"]
+[node name="NewGameButton" type="Button" parent="SafeMargin/Layout/Hero/HeroColumn/Buttons"]
 unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(150, 60)
 layout_mode = 2
 focus_mode = 2
 theme_type_variation = &"SecondaryButton"
+text = "NOVO JOGO"
+script = ExtResource("4_hover")
+
+[node name="QuitButton" type="Button" parent="SafeMargin/Layout/Hero/HeroColumn/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 60)
+layout_mode = 2
+focus_mode = 2
+theme_type_variation = &"SecondaryButton"
 text = "SAIR"
+script = ExtResource("4_hover")
 
 [node name="ShortcutsCard" type="PanelContainer" parent="SafeMargin/Layout/Hero"]
 unique_name_in_owner = true
@@ -170,7 +183,7 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ControlActionLabel"
-text = "Pega e coloca a torre"
+text = "Pega e move a torre"
 vertical_alignment = 1
 
 [node name="KeySelect" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]
@@ -182,7 +195,7 @@ theme_type_variation = &"KeycapPanel"
 [node name="Label" type="Label" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls/KeySelect"]
 layout_mode = 2
 theme_type_variation = &"KeycapLabel"
-text = "1–4"
+text = "U"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -190,7 +203,7 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ControlActionLabel"
-text = "Escolhe a torre"
+text = "Abre a árvore de upgrades"
 vertical_alignment = 1
 
 [node name="KeyFlick" type="PanelContainer" parent="SafeMargin/Layout/Hero/ShortcutsCard/ShortcutsLayout/Controls"]

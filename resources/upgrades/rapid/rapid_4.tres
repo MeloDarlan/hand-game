@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://dntv12owbe4ug"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 11
+value = 1
+
+[resource]
+script = ExtResource("1_data")
+id = &"rapid_4"
+display_name = "Canos Duplos"
+description = "+1 projétil ou feixe por ataque. Divide o dano entre alvos."
+branch = 1
+tier = 3
+cost = 400
+prerequisites = Array[StringName]([&"rapid_2"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+tree_position = Vector2(860, 310)
+accent_color = Color(0.95, 0.28, 0.68, 1)

@@ -5,32 +5,34 @@ extends Control
 const GAME_SCENE := "res://scenes/main.tscn"
 const INTRO_DURATION := 0.35
 const INTRO_SCALE := 0.985
-const HOVER_DURATION := 0.12
-const HOVER_SCALE := 1.03
 const NARROW_WIDTH := 1040.0
 const NARROW_TITLE_SIZE := 52
 
 @onready var _play_button: Button = %PlayButton
+@onready var _new_game_button: Button = %NewGameButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _hero: Control = %HeroColumn
 @onready var _shortcuts: Control = %ShortcutsCard
 @onready var _title: Label = %Title
 
-var _button_tweens: Dictionary = {}
-
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_play_button.pressed.connect(_on_play_pressed)
+	_new_game_button.pressed.connect(_on_new_game_pressed)
 	_quit_button.pressed.connect(_on_quit_pressed)
-	_setup_hover(_play_button)
-	_setup_hover(_quit_button)
+	_refresh_save_state()
 	resized.connect(_update_responsive)
 	_update_responsive()
 	_play_button.grab_focus()
-	# Espera o primeiro layout dos containers para animar a partir do tamanho real.
 	await get_tree().process_frame
 	_play_intro()
+
+
+func _refresh_save_state() -> void:
+	var has_save := SaveManager.has_run()
+	_play_button.text = "CONTINUAR" if has_save else "JOGAR"
+	_new_game_button.visible = has_save
 
 
 func _update_responsive() -> void:
@@ -63,31 +65,12 @@ func _intro(control: Control, delay: float) -> void:
 		.set_ease(Tween.EASE_OUT)
 
 
-func _setup_hover(button: Button) -> void:
-	button.mouse_entered.connect(_set_hovered.bind(button, true))
-	button.mouse_exited.connect(_set_hovered.bind(button, false))
-	button.resized.connect(_recenter_pivot.bind(button))
-	_recenter_pivot(button)
-
-
-func _recenter_pivot(button: Button) -> void:
-	button.pivot_offset = button.size * 0.5
-
-
-func _set_hovered(button: Button, hovered: bool) -> void:
-	var previous: Tween = _button_tweens.get(button)
-	if previous != null and previous.is_valid():
-		previous.kill()
-
-	var target := Vector2.ONE * (HOVER_SCALE if hovered else 1.0)
-	var tween := create_tween()
-	tween.tween_property(button, "scale", target, HOVER_DURATION) \
-		.set_trans(Tween.TRANS_QUAD) \
-		.set_ease(Tween.EASE_OUT)
-	_button_tweens[button] = tween
-
-
 func _on_play_pressed() -> void:
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func _on_new_game_pressed() -> void:
+	SaveManager.delete_run()
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 

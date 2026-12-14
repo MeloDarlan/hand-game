@@ -8,12 +8,12 @@ class_name FlickController
 
 @export_group("Charge")
 @export_range(0.1, 3.0, 0.05) var charge_time := 0.75
-@export_range(0.0, 2.0, 0.05) var cooldown := 0.5
+@export_range(0.0, 5.0, 0.05) var cooldown := 2.5
 
 @export_group("Stun")
-## Atraso entre soltar o P e aplicar o stun; o FLICK_out atinge o pico de
-## velocidade do pulso/dedo por volta de 0,2 s.
-@export_range(0.0, 0.6, 0.01) var impact_delay := 0.2
+## Atraso entre soltar o P e aplicar o stun. Com o FLICK_out em 2,5x o pico
+## do gesto chega antes do valor antigo (0,2 s).
+@export_range(0.0, 0.6, 0.01) var impact_delay := 0.09
 ## Raio, em unidades de mundo, em torno do ponto do tabuleiro sob a pinça.
 @export var flick_radius := 2.0
 @export var min_stun_duration := 0.9
@@ -26,6 +26,9 @@ var _pending_impact := false
 var _impact_left := 0.0
 var _pending_ratio := 0.0
 var _pending_center := Vector3.ZERO
+var enabled := true
+var _stun_multiplier := 1.0
+var _radius_bonus := 0.0
 
 @onready var _hand: HandController = %HandPlayer
 @onready var _hud: GameHUD = %HUD
@@ -35,15 +38,24 @@ var _pending_center := Vector3.ZERO
 func _process(delta: float) -> void:
 	if _cooldown_left > 0.0:
 		_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+		if _cooldown_left <= 0.0:
+			_hud.set_flick_cooldown(0.0, false, Vector2.ZERO)
+		elif enabled:
+			_update_cooldown_bar()
 
 	_tick_pending_impact(delta)
+
+	if not enabled:
+		if _charging:
+			_cancel_charge()
+		return
 
 	if not _charging:
 		return
 
 	# Pegar uma torre troca o foco do gesto; game over não deve deixar a barra
 	# presa na tela.
-	if _game.state == GameManager.State.GAME_OVER or _hand.is_catching() or _hand.get_held_body() != null:
+	if _game.state == RunState.State.GAME_OVER or _hand.is_catching() or _hand.get_held_body() != null:
 		_cancel_charge()
 		return
 
@@ -75,9 +87,9 @@ func _notification(what: int) -> void:
 
 
 func _begin_charge() -> void:
-	if _charging or _cooldown_left > 0.0:
+	if not enabled or _charging or _cooldown_left > 0.0:
 		return
-	if _game.state == GameManager.State.GAME_OVER:
+	if _game.state == RunState.State.GAME_OVER:
 		return
 	if _hand.is_catching() or _hand.get_held_body() != null:
 		return
@@ -90,6 +102,10 @@ func _begin_charge() -> void:
 
 func _release_charge() -> void:
 	if not _charging:
+		return
+
+	if not enabled:
+		_cancel_charge()
 		return
 
 	_charging = false
@@ -118,12 +134,43 @@ func _cancel_charge() -> void:
 	_hud.set_flick_charge(0.0, false, Vector2.ZERO)
 
 
+## Cancelamento externo (ex.: abrir a pausa) sem deixar a barra presa.
+func cancel_charge() -> void:
+	_cancel_charge()
+
+
+func set_enabled(value: bool) -> void:
+	enabled = value
+	if not enabled:
+		_cancel_charge()
+		_pending_impact = false
+		_impact_left = 0.0
+		_hud.set_flick_charge(0.0, false, Vector2.ZERO)
+		_hud.set_flick_cooldown(0.0, false, Vector2.ZERO)
+
+
+func apply_player_stats(stats: PlayerStats) -> void:
+	if stats == null:
+		return
+	_stun_multiplier = stats.flick_stun_multiplier
+	_radius_bonus = stats.flick_radius_bonus
+
+
 func _update_bar() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
 	var screen := camera.unproject_position(_hand.get_hold_position())
 	_hud.set_flick_charge(_charge_ratio, true, screen)
+
+
+func _update_cooldown_bar() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var progress := 1.0 - _cooldown_left / maxf(cooldown, 0.01)
+	var screen := camera.unproject_position(_hand.get_hold_position())
+	_hud.set_flick_cooldown(progress, true, screen)
 
 
 func _tick_pending_impact(delta: float) -> void:
@@ -139,12 +186,15 @@ func _tick_pending_impact(delta: float) -> void:
 
 
 func _stun_at(center: Vector3, ratio: float) -> void:
+	if not enabled:
+		return
 	var duration := lerpf(
 		min_stun_duration,
 		max_stun_duration,
 		clampf(ratio, 0.0, 1.0)
-	)
-	var radius_squared := flick_radius * flick_radius
+	) * _stun_multiplier
+	var radius := flick_radius + _radius_bonus
+	var radius_squared := radius * radius
 
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Enemy

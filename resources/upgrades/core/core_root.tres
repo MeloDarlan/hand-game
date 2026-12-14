@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+
+[resource]
+script = ExtResource("1_data")
+id = &"core_root"
+display_name = "Núcleo"
+description = "A torre única. Todos os caminhos começam aqui."
+branch = 0
+tier = 0
+cost = 0
+prerequisites = Array[StringName]([])
+target_tower = &"core"
+unlocks_tower = &""
+grants = Array[StringName]([])
+effects = Array[UpgradeEffect]([])
+tree_position = Vector2(240, 760)
+accent_color = Color(0.95, 0.78, 0.3, 1)

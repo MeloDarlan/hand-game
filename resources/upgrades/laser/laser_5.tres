@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://bmqdxm8y7gc15"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 14
+value = 1
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = 15
+value = 1
+
+[resource]
+script = ExtResource("1_data")
+id = &"laser_5"
+display_name = "Prisma"
+description = "+1 perfuração e +1 cadeia. O feixe fica esmeralda."
+branch = 3
+tier = 4
+cost = 650
+prerequisites = Array[StringName]([&"laser_3", &"laser_4"])
+target_tower = &"eye_laser"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+tree_position = Vector2(1480, 160)
+accent_color = Color(0.35, 1, 0.48, 1)

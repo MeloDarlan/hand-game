@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://br7ap7sjx6bd1"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 2
+value = 0.6
+
+[resource]
+script = ExtResource("1_data")
+id = &"core_range_1"
+display_name = "Mira Longa"
+description = "+0.6 de alcance. Cobre mais curvas do caminho."
+cost = 60
+prerequisites = Array[StringName]([&"core_root"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+tree_position = Vector2(480, 610)
+accent_color = Color(0.95, 0.78, 0.3, 1)

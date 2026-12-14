@@ -1,283 +1,192 @@
-extends Button
 class_name TowerHotbarButton
+extends Button
 
-## Botão da hotbar: frame de contorno quadrado com uma miniatura 3D da torre.
-## Enquanto a torre está selecionada, a miniatura gira continuamente no próprio
-## eixo (inspeção); ao ser desmarcada, desacelera e volta à posição padrão.
-##
-## O preview é a peça real do jogo (TowerPiece) dentro de um SubViewport com
-## world próprio, congelada e sem colisão. Ele só renderiza por frame durante o
-## giro; parado usa UPDATE_ONCE para não custar draw calls.
+## Slot quadrado da hotbar de torres. Mostra a miniatura da torre quando ela
+## está disponível; slots vazios exibem apenas o quadrado com cantos suaves.
 
-const PREVIEW_RESOLUTION := Vector2i(192, 192)
+const SLOT_SIZE := Vector2(80, 80)
+const CORNER_RADIUS := 14
+const ICON_MARGIN := 9.0
 
-@export var spin_speed_degrees := 120.0
-## Tempo (s) para atingir a velocidade máxima e para parar ao desmarcar.
-@export_range(0.01, 1.0, 0.01) var spin_smoothing := 0.18
-## Duração máxima do retorno à posição padrão (frente para a câmera).
-@export_range(0.0, 1.0, 0.01) var return_duration := 0.35
-## Folga ao redor da torre no enquadramento da câmera.
-@export_range(1.0, 2.0, 0.05) var camera_padding := 1.18
-## Direção de onde a câmera da miniatura olha (3/4 parecido com o jogo).
-@export var camera_direction := Vector3(1.0, 0.85, 1.0)
+var tower_id: StringName = &""
+var slot_empty := false
+var slot_tooltip := ""
+var tower_data: TowerData
 
-## Índice da torre em BuildController.tower_types.
-var index := -1
-var tower: TowerData
-
-var _affordable := true
-var _spin_pivot: Node3D
-var _preview_piece: TowerPiece
-var _spinning := false
-## Velocidade angular atual em graus/s (suavizada no _process).
-var _spin_velocity := 0.0
-var _return_tween: Tween
-var _render_token := 0
-
-@onready var _preview: TextureRect = $Preview
-@onready var _viewport: SubViewport = $Preview/SubViewport
-@onready var _camera: Camera3D = $Preview/SubViewport/PreviewCamera
-@onready var _key_light: DirectionalLight3D = $Preview/SubViewport/KeyLight
-@onready var _fill_light: DirectionalLight3D = $Preview/SubViewport/FillLight
-@onready var _number_badge: Label = $NumberBadge
-@onready var _cost_badge: Label = $CostBadge
+var _entry: Dictionary = {}
+var _icon: TextureRect
+var _drop_target := false
+var _thumbnail_texture: Texture2D
+var _inspect_texture: Texture2D
+var _inspecting := false
 
 
-func _ready() -> void:
-	_viewport.size = PREVIEW_RESOLUTION
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_preview.texture = _viewport.get_texture()
-	_key_light.rotation_degrees = Vector3(-52.0, -38.0, 0.0)
-	_fill_light.rotation_degrees = Vector3(-18.0, 148.0, 0.0)
-	set_process(false)
+func _init() -> void:
+	custom_minimum_size = SLOT_SIZE
+	focus_mode = Control.FOCUS_NONE
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	_icon = TextureRect.new()
+	_icon.name = "Thumbnail"
+	_icon.anchor_right = 1.0
+	_icon.anchor_bottom = 1.0
+	_icon.offset_left = ICON_MARGIN
+	_icon.offset_top = ICON_MARGIN
+	_icon.offset_right = -ICON_MARGIN
+	_icon.offset_bottom = -ICON_MARGIN
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon.use_parent_material = true
+	_icon.visible = false
+	add_child(_icon)
 
 
-func setup(tower_index: int, tower_def: TowerData) -> void:
-	index = tower_index
-	tower = tower_def
-	if not is_node_ready():
-		await ready
-
-	_number_badge.text = str(index + 1)
-	_cost_badge.text = str(tower.cost) if tower != null else ""
-	if tower != null:
-		tooltip_text = "%s — %d créditos\n%s" % [
-			tower.display_name, tower.cost, tower.description
-		]
-
-	_build_preview()
-	_apply_frame_tint()
+func setup(entry: Dictionary) -> void:
+	_entry = entry
+	slot_empty = false
+	_drop_target = false
+	tower_id = StringName(entry.get("id", ""))
+	tower_data = entry.get("data") as TowerData
+	_inspecting = false
+	_inspect_texture = null
+	disabled = false
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	set_entry(entry)
 
 
-## Esmaece a miniatura quando a torre não está acessível com os créditos atuais.
-func set_affordable(value: bool) -> void:
-	if _affordable == value:
+func setup_empty() -> void:
+	_entry.clear()
+	slot_empty = true
+	_drop_target = false
+	tower_id = &""
+	tower_data = null
+	slot_tooltip = ""
+	text = ""
+	disabled = true
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	_thumbnail_texture = null
+	_inspect_texture = null
+	_inspecting = false
+	_icon.texture = null
+	_icon.visible = false
+	_apply_empty_style()
+
+
+func set_entry(entry: Dictionary) -> void:
+	_entry = entry
+	var name := String(entry.get("name", String(tower_id)))
+	var state := String(entry.get("state", "guardada"))
+	var active := bool(entry.get("active", false))
+	var accent: Color = entry.get("color", Color(0.85, 0.9, 1.0))
+	var state_text := "Guardada"
+	match state:
+		"na_mao":
+			state_text = "Na mão"
+		"no_tabuleiro":
+			state_text = "No tabuleiro"
+
+	tooltip_text = ""
+	slot_tooltip = "%s\n%s" % [name, state_text]
+	_apply_tower_style(accent, state, active)
+
+
+func set_mask_material(material: Material) -> void:
+	self.material = material
+
+
+func set_drop_target(active: bool) -> void:
+	if not slot_empty:
 		return
-	_affordable = value
-	modulate = Color.WHITE if value else Color(0.48, 0.52, 0.6, 0.85)
-
-
-## Inspeção: gira a miniatura continuamente enquanto a torre está selecionada.
-func play_inspect() -> void:
-	if not is_inside_tree() or _spin_pivot == null:
-		return
-	_cancel_return()
-	_spinning = true
-	_render_token += 1
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	set_process(true)
-
-
-## Desmarcada: desacelera e retorna à posição padrão (frente para a câmera).
-func stop_inspect() -> void:
-	_spinning = false
-
-
-func _process(delta: float) -> void:
-	if _spin_pivot == null:
-		set_process(false)
-		return
-
-	var speed := maxf(spin_speed_degrees, 1.0)
-	var ramp := speed / maxf(spin_smoothing, 0.01)
-	var target := speed if _spinning else 0.0
-	_spin_velocity = move_toward(_spin_velocity, target, ramp * delta)
-
-	if absf(_spin_velocity) > 0.001:
-		_spin_pivot.rotation.y = wrapf(
-			_spin_pivot.rotation.y + deg_to_rad(_spin_velocity) * delta,
-			-PI,
-			PI
-		)
-	elif not _spinning and _return_tween == null:
-		# Parou de girar: volta ao ângulo padrão e congela o preview.
-		_start_return()
-
-
-## Volta ao ângulo 0 (o mesmo visual de 2π) pelo caminho mais curto.
-func _start_return() -> void:
-	if _spin_pivot == null:
-		set_process(false)
-		return
-
-	var angle := _spin_pivot.rotation.y
-	if absf(angle) < 0.0001:
-		_finish_return()
-		return
-
-	set_process(false)
-	var duration := clampf(
-		return_duration * absf(angle) / PI,
-		minf(0.12, return_duration),
-		return_duration
+	_drop_target = active
+	mouse_default_cursor_shape = (
+		Control.CURSOR_POINTING_HAND if active else Control.CURSOR_ARROW
 	)
-	_return_tween = create_tween()
-	_return_tween.tween_property(
-		_spin_pivot,
-		"rotation:y",
-		0.0,
-		maxf(duration, 0.01)
-	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_return_tween.finished.connect(_finish_return)
+	_apply_empty_style()
 
 
-func _finish_return() -> void:
-	_return_tween = null
-	if _spinning or _spin_pivot == null:
+func set_thumbnail(texture: Texture2D) -> void:
+	if slot_empty:
 		return
-	_spin_pivot.rotation.y = 0.0
-	set_process(false)
-	_request_render(1)
-
-
-func _cancel_return() -> void:
-	if _return_tween == null:
+	_thumbnail_texture = texture
+	if _inspecting:
 		return
-	if _return_tween.is_valid():
-		_return_tween.kill()
-	_return_tween = null
+	_icon.texture = texture
+	_icon.visible = texture != null
 
 
-func _build_preview() -> void:
-	_cancel_return()
-	_spin_velocity = 0.0
-	_spin_pivot = null
-	if _preview_piece != null:
-		_preview_piece.queue_free()
-		_preview_piece = null
-	if tower == null:
+## Alterna entre a textura estática e o render 3D ao vivo do hover.
+func set_inspecting(active: bool, live_texture: Texture2D = null) -> void:
+	if slot_empty:
+		return
+	if active and live_texture != null:
+		_inspecting = true
+		_inspect_texture = live_texture
+		_icon.texture = live_texture
+		_icon.visible = true
 		return
 
-	var piece := TowerPiece.new()
-	piece.name = "TowerPreview"
-	_viewport.add_child(piece)
-	_preview_piece = piece
-	piece.setup(tower)
-	# O offset de mira também define a frente do visual: a pupila do Olho Laser
-	# aponta para -Z local, então girar a peça por ele deixa a miniatura de frente
-	# para a câmera, alinhada ao cano das torres procedurais.
-	piece.rotation.y = deg_to_rad(tower.aim_yaw_offset_degrees)
-	# Preview é só visual: sem física, sem combate e sem colisão.
-	piece.freeze = true
-	piece.collision_layer = 0
-	piece.collision_mask = 0
-	piece.set_process(false)
-
-	# O giro acontece só no visual (SquashPivot). Girar o RigidBody3D ou o pai
-	# dele faz o physics server sincronizar/desfazer a rotação local da peça, e a
-	# miniatura "perdia" parte do ângulo ao voltar para a posição padrão.
-	_spin_pivot = piece.get_node_or_null("SquashPivot") as Node3D
-	if _spin_pivot == null:
-		return
-
-	_frame_camera()
-	_request_render()
+	_inspecting = false
+	_inspect_texture = null
+	_icon.texture = _thumbnail_texture
+	_icon.visible = _thumbnail_texture != null
 
 
-## Enquadra a câmera ortográfica pela caixa dos meshes da torre, então as três
-## torres procedurais e o Olho Laser (GLB) ficam compostos do mesmo jeito.
-func _frame_camera() -> void:
-	var bounds := _compute_bounds()
-	if bounds.size.is_zero_approx():
-		return
+func _apply_tower_style(accent: Color, state: String, active: bool) -> void:
+	var fill := Color(0.04, 0.06, 0.09, 0.96)
+	var border := accent.darkened(0.25)
+	var width := 2
+	match state:
+		"na_mao":
+			fill = Color(0.06, 0.09, 0.13, 0.98)
+			border = accent
+			width = 3
+		"no_tabuleiro":
+			fill = Color(0.035, 0.09, 0.075, 0.96)
+			border = Color(0.35, 0.95, 0.65)
+			width = 2
+	if active:
+		fill = fill.lightened(0.06)
+		border = accent.lightened(0.25)
+		width = 3
 
-	var center := bounds.get_center()
-	var direction := camera_direction.normalized()
-	if direction.is_zero_approx():
-		direction = Vector3(1.0, 0.85, 1.0).normalized()
-
-	var distance := bounds.size.length() + 1.5
-	_camera.global_position = center + direction * distance
-	_camera.look_at(center, Vector3.UP)
-	_camera.near = 0.05
-	_camera.far = distance + bounds.size.length() * 2.0
-
-	var camera_basis := _camera.global_transform.basis
-	var half_width := 0.0
-	var half_height := 0.0
-	for i in 8:
-		var offset := bounds.get_endpoint(i) - center
-		half_width = maxf(half_width, absf(offset.dot(camera_basis.x)))
-		half_height = maxf(half_height, absf(offset.dot(camera_basis.y)))
-
-	var aspect := float(PREVIEW_RESOLUTION.x) / float(PREVIEW_RESOLUTION.y)
-	var needed := maxf(half_height * 2.0, half_width * 2.0 / aspect)
-	_camera.size = maxf(needed * camera_padding, 0.5)
+	add_theme_stylebox_override("normal", _make_box(fill, border, width))
+	add_theme_stylebox_override("hover", _make_box(fill.lightened(0.07), border.lightened(0.25), maxi(width, 3)))
+	add_theme_stylebox_override("pressed", _make_box(fill.darkened(0.08), accent, 3))
+	add_theme_stylebox_override(
+		"disabled",
+		_make_box(Color(0.025, 0.03, 0.045, 0.8), Color(0.22, 0.28, 0.36, 0.5), 2)
+	)
 
 
-func _compute_bounds() -> AABB:
-	var bounds := AABB()
-	var has_bounds := false
-	for node in _spin_pivot.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := node as MeshInstance3D
-		if mesh_instance == null or mesh_instance.mesh == null:
-			continue
-		var box := mesh_instance.global_transform * mesh_instance.get_aabb()
-		if has_bounds:
-			bounds = bounds.merge(box)
-		else:
-			bounds = box
-			has_bounds = true
-	return bounds
+func _apply_empty_style() -> void:
+	var box := _make_box(
+		Color(0.025, 0.035, 0.05, 0.78),
+		Color(0.16, 0.22, 0.3, 0.6),
+		1
+	)
+	var hover := box
+	if _drop_target:
+		hover = _make_box(
+			Color(0.035, 0.055, 0.08, 0.9),
+			Color(0.35, 0.6, 0.9, 0.9),
+			2
+		)
+	add_theme_stylebox_override("normal", box)
+	add_theme_stylebox_override("hover", hover)
+	add_theme_stylebox_override("pressed", box)
+	add_theme_stylebox_override("disabled", box)
 
 
-## Pede alguns frames de render e volta para UPDATE_ONCE (parado não renderiza).
-func _request_render(hold_frames := 2) -> void:
-	if not is_inside_tree():
-		return
-	_render_token += 1
-	var token := _render_token
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for i in hold_frames:
-		await get_tree().process_frame
-	if not is_instance_valid(_viewport) or token != _render_token:
-		return
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-## O frame selecionado usa a cor da própria torre; hover ganha um leve tom.
-func _apply_frame_tint() -> void:
-	if tower == null:
-		return
-
-	var pressed := get_theme_stylebox("pressed")
-	if pressed != null:
-		var pressed_style := pressed.duplicate() as StyleBoxFlat
-		if pressed_style != null:
-			var fill := tower.color
-			fill.a = 0.16
-			pressed_style.bg_color = fill
-			pressed_style.border_color = tower.color.lerp(Color.WHITE, 0.35)
-			add_theme_stylebox_override("pressed", pressed_style)
-
-	var hover := get_theme_stylebox("hover")
-	if hover != null:
-		var hover_style := hover.duplicate() as StyleBoxFlat
-		if hover_style != null:
-			var hover_fill := tower.color
-			hover_fill.a = 0.1
-			hover_style.bg_color = hover_fill
-			var hover_border := tower.color.lerp(Color.WHITE, 0.35)
-			hover_border.a = 0.75
-			hover_style.border_color = hover_border
-			add_theme_stylebox_override("hover", hover_style)
+func _make_box(fill: Color, border: Color, width: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(CORNER_RADIUS)
+	box.content_margin_left = 0.0
+	box.content_margin_right = 0.0
+	box.content_margin_top = 0.0
+	box.content_margin_bottom = 0.0
+	return box

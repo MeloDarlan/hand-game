@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://3g6lvqlt1pil"]
+
+[ext_resource type="Script" uid="uid://e5l7owx0p5o" path="res://scripts/ui/components/upgrade_card.gd" id="1_card"]
+[ext_resource type="Texture2D" uid="uid://1chcblehgerq" path="res://resources/textures/paint_test/frame_upgrade.png" id="2_frame"]
+[ext_resource type="Texture2D" uid="uid://c5d6bo8tolkp8" path="res://resources/textures/paint_test/inner_frame_upgrade.png" id="3_inner_frame"]
+[ext_resource type="FontFile" uid="uid://cda8lylg25e4r" path="res://resources/font/Font_Alternative.ttf" id="4_name_font"]
+
+[node name="UpgradeCard" type="Button" unique_id=658781859]
+custom_minimum_size = Vector2(100, 144)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+script = ExtResource("1_card")
+frame_texture = ExtResource("2_frame")
+
+[node name="Visual" type="Control" parent="." unique_id=838489324]
+anchors_preset = 0
+offset_right = 100.0
+offset_bottom = 100.0
+mouse_filter = 2
+
+[node name="HoverFrame" type="TextureRect" parent="Visual" unique_id=532964842]
+visible = false
+texture_filter = 4
+layout_mode = 0
+offset_left = -6.0
+offset_top = -6.0
+offset_right = 106.0
+offset_bottom = 106.0
+mouse_filter = 2
+texture = ExtResource("3_inner_frame")
+expand_mode = 1
+
+[node name="Frame" type="TextureRect" parent="Visual" unique_id=1754401096]
+texture_filter = 4
+layout_mode = 0
+offset_right = 100.0
+offset_bottom = 100.0
+mouse_filter = 2
+texture = ExtResource("2_frame")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Visual" unique_id=219072768]
+visible = false
+texture_filter = 4
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 90.0
+offset_bottom = 90.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="." unique_id=874790556]
+layout_mode = 0
+offset_left = -100.0
+offset_top = 104.0
+offset_right = 200.0
+offset_bottom = 148.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_name_font")
+theme_override_font_sizes/font_size = 20
+text = "UPGRADE"
+horizontal_alignment = 1
+vertical_alignment = 0
+text_overrun_behavior = 3

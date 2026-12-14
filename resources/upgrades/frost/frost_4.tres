@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://m3allnrjp84n"]
+
+[ext_resource type="Script" uid="uid://c0fp8wcifj1xb" path="res://scripts/progression/upgrade_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://drqiu0pv0ptl0" path="res://scripts/progression/upgrade_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = 10
+value = 0.3
+
+[resource]
+script = ExtResource("1_data")
+id = &"frost_4"
+display_name = "Estilhaçar"
+description = "+30% de dano contra inimigos lentos ou congelados."
+branch = 2
+tier = 3
+cost = 380
+prerequisites = Array[StringName]([&"frost_2"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+tree_position = Vector2(1225, 310)
+accent_color = Color(0.35, 0.78, 1, 1)
