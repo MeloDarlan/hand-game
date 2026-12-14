@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WaveScalingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wave_scaling_data.gd" id="1_scale"]
+[ext_resource type="Resource" path="res://resources/waves/wave_01.tres" id="wave_2"]
+[ext_resource type="Resource" path="res://resources/waves/wave_02.tres" id="wave_3"]
+[ext_resource type="Resource" path="res://resources/waves/wave_03.tres" id="wave_4"]
+[ext_resource type="Resource" path="res://resources/waves/wave_04.tres" id="wave_5"]
+[ext_resource type="Resource" path="res://resources/waves/wave_05.tres" id="wave_6"]
+
+[resource]
+script = ExtResource("1_scale")
+authored_waves = Array[WaveData]([ExtResource("wave_2"), ExtResource("wave_3"), ExtResource("wave_4"), ExtResource("wave_5"), ExtResource("wave_6")])
+procedural_start_index = 5
+base_runner_count = 10
+runner_count_growth = 1.5
+max_runner_count = 40
+base_brute_count = 1
+brute_count_growth = 0.5
+max_brute_count = 12
+brute_start_delay = 2.0
+health_growth = 1.12
+speed_growth = 1.015
+max_speed_multiplier = 1.6
+reward_growth = 1.08
+spawn_interval_base = 0.9
+spawn_interval_step = 0.02
+min_spawn_interval = 0.35
+bonus_base = 30
+bonus_per_wave = 15
+elite_every = 5
+boss_every = 10
