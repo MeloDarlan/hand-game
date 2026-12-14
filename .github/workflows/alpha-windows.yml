@@ -15,12 +15,23 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.7
-      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Preparar templates de export
+        run: |
+          DEST="$HOME/.local/share/godot/export_templates"
+          mkdir -p "$DEST"
+          for SRC in /root/.local/share/godot/export_templates /root/.local/share/godot/templates; do
+            if [ -d "$SRC" ]; then
+              cp -r "$SRC"/. "$DEST"/ 2>/dev/null || true
+            fi
+          done
+          echo "HOME=$HOME"
+          ls -la "$DEST"
 
       - name: Importar recursos
         run: godot --headless --path . --import
